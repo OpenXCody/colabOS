@@ -17,6 +17,8 @@ function useEntityState(entityId: string, isPageVisible: boolean) {
     queryFn: () => getEntityState(entityId),
     refetchInterval: isPageVisible ? POLL_INTERVAL_MS : false,
     retry: false,
+    staleTime: POLL_INTERVAL_MS - 500,
+    placeholderData: (previousData) => previousData,
   });
 }
 
@@ -26,6 +28,8 @@ function useHealthStatus(isPageVisible: boolean) {
     queryFn: getHealth,
     refetchInterval: isPageVisible ? POLL_INTERVAL_MS : false,
     retry: false,
+    staleTime: POLL_INTERVAL_MS - 500,
+    placeholderData: (previousData) => previousData,
   });
 }
 

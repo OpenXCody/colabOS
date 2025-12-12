@@ -36,6 +36,8 @@ function useSystemStatus(isPageVisible: boolean) {
     queryFn: getHealth,
     refetchInterval: isPageVisible ? HEALTH_POLL_INTERVAL_MS : false,
     retry: false,
+    staleTime: HEALTH_POLL_INTERVAL_MS - 500,
+    placeholderData: (previousData) => previousData,
   });
 
   let status: SystemStatus = "uncommissioned";
@@ -63,6 +65,8 @@ function useEntityState(entityId: string, isPageVisible: boolean) {
     queryFn: () => getEntityState(entityId),
     refetchInterval: isPageVisible ? POLL_INTERVAL_MS : false,
     retry: false,
+    staleTime: POLL_INTERVAL_MS - 500,
+    placeholderData: (previousData) => previousData,
   });
 }
 
