@@ -32,7 +32,7 @@ interface ClimateViewProps {
 export default function ClimateView({ onBack }: ClimateViewProps) {
   const [unlocked, setUnlocked] = useState(false);
   const [simTargetTemp, setSimTargetTemp] = useState(70);
-  const [simMode, setSimMode] = useState("cooling");
+  const [simMode, setSimMode] = useState("cool");
   
   const isPageVisible = usePageVisibility();
   const { isSimulation } = useSimulation();

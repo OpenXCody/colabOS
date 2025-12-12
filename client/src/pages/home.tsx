@@ -191,7 +191,7 @@ export default function Home() {
     ? (SIMULATION_CLIMATE.attributes?.current_temperature as number)
     : (climate.data?.attributes?.current_temperature as number | undefined);
   const climateMode = isSimulation 
-    ? SIMULATION_CLIMATE.state 
+    ? (SIMULATION_CLIMATE.attributes?.hvac_action as string)
     : climate.data?.state;
   const isConnected = isSimulation 
     ? true 

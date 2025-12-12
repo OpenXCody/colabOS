@@ -8,12 +8,13 @@ export const SIMULATION_HEALTH: HealthResponse = {
 
 export const SIMULATION_CLIMATE: EntityState = {
   entity_id: "climate.colab_hvac",
-  state: "cooling",
+  state: "cool",
   attributes: {
     current_temperature: 72,
     temperature: 70,
     target_temp_high: 74,
     target_temp_low: 68,
+    hvac_mode: "cool",
     hvac_modes: ["off", "cool", "heat", "auto"],
     hvac_action: "cooling",
     current_humidity: 45,
