@@ -283,7 +283,7 @@ export default function Home() {
         ['--row-height' as string]: 'clamp(52px, 8vh, 72px)',
         ['--menu-gap' as string]: 'clamp(0px, 1vh, 8px)',
         minHeight: '100dvh',
-        paddingTop: 'env(safe-area-inset-top)',
+        paddingTop: 'calc(20vh + env(safe-area-inset-top))',
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
     >
