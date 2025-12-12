@@ -170,6 +170,14 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
                 <span className="text-sm">System</span>
                 <span className="text-sm text-muted-foreground">ColabOS</span>
               </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Manufactured</span>
+                <span className="text-sm text-muted-foreground">Dec 2024</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Delivered</span>
+                <span className="text-sm text-muted-foreground">--</span>
+              </div>
             </CardContent>
           </Card>
         </div>
