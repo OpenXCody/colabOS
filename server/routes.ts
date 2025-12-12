@@ -55,7 +55,7 @@ export async function registerRoutes(
         const text = await response.text();
         res.status(response.status).json({
           ok: false,
-          error: `Home Assistant error: ${response.statusText}`,
+          error: `Controller error: ${response.statusText}`,
           details: { entity_id: entityId, status: response.status, body: text },
         });
         return;
@@ -69,7 +69,7 @@ export async function registerRoutes(
       if (err instanceof Error && err.name === "AbortError") {
         res.status(504).json({
           ok: false,
-          error: "Home Assistant timeout",
+          error: "Controller timeout",
         });
         return;
       }
@@ -77,7 +77,7 @@ export async function registerRoutes(
       const message = err instanceof Error ? err.message : "Unknown error";
       res.status(502).json({
         ok: false,
-        error: "Failed to connect to Home Assistant",
+        error: "Failed to connect to controller",
         details: { message },
       });
     }
@@ -106,7 +106,7 @@ export async function registerRoutes(
         const text = await response.text();
         res.status(response.status).json({
           ok: false,
-          error: `Home Assistant error: ${response.statusText}`,
+          error: `Controller error: ${response.statusText}`,
           details: { domain, service, status: response.status, body: text },
         });
         return;
@@ -120,7 +120,7 @@ export async function registerRoutes(
       if (err instanceof Error && err.name === "AbortError") {
         res.status(504).json({
           ok: false,
-          error: "Home Assistant timeout",
+          error: "Controller timeout",
         });
         return;
       }
@@ -128,7 +128,7 @@ export async function registerRoutes(
       const message = err instanceof Error ? err.message : "Unknown error";
       res.status(502).json({
         ok: false,
-        error: "Failed to connect to Home Assistant",
+        error: "Failed to connect to controller",
         details: { message },
       });
     }

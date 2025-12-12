@@ -34,8 +34,8 @@ interface ConnectionViewProps {
 export default function ConnectionView({ onBack }: ConnectionViewProps) {
   const isPageVisible = usePageVisibility();
   
-  const ping = useEntityState(ENTITIES.starlink.ping, isPageVisible);
-  const connected = useEntityState(ENTITIES.starlink.connected, isPageVisible);
+  const ping = useEntityState(ENTITIES.connection.ping, isPageVisible);
+  const connected = useEntityState(ENTITIES.connection.connected, isPageVisible);
   const health = useHealthStatus(isPageVisible);
 
   const isLoading = ping.isLoading || connected.isLoading || health.isLoading;
@@ -70,7 +70,7 @@ export default function ConnectionView({ onBack }: ConnectionViewProps) {
                 <CardHeader className="pb-2">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <Wifi className="h-5 w-5" />
-                    Starlink
+                    Connection
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -116,7 +116,7 @@ export default function ConnectionView({ onBack }: ConnectionViewProps) {
                     </div>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm">Home Assistant</span>
+                    <span className="text-sm">Controller</span>
                     <div className="flex items-center gap-2">
                       {haOk ? (
                         <CircleCheck className="h-4 w-4 text-status-online" />

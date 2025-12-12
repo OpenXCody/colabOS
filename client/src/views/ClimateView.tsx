@@ -31,7 +31,7 @@ export default function ClimateView({ onBack }: ClimateViewProps) {
   const [unlocked, setUnlocked] = useState(false);
   const isPageVisible = usePageVisibility();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError } = useEntityState(ENTITIES.hvac.main, isPageVisible);
+  const { data, isLoading, isError } = useEntityState(ENTITIES.climate.main, isPageVisible);
 
   const currentTemp = data?.attributes?.current_temperature as number | undefined;
   const targetTemp = data?.attributes?.temperature as number | undefined;
@@ -44,22 +44,22 @@ export default function ClimateView({ onBack }: ClimateViewProps) {
   const setModeMutation = useMutation({
     mutationFn: (mode: string) => 
       callService("climate", "set_hvac_mode", { 
-        entity_id: ENTITIES.hvac.main, 
+        entity_id: ENTITIES.climate.main, 
         hvac_mode: mode 
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["entity", ENTITIES.hvac.main] });
+      queryClient.invalidateQueries({ queryKey: ["entity", ENTITIES.climate.main] });
     },
   });
 
   const setTempMutation = useMutation({
     mutationFn: (temperature: number) => 
       callService("climate", "set_temperature", { 
-        entity_id: ENTITIES.hvac.main, 
+        entity_id: ENTITIES.climate.main, 
         temperature 
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["entity", ENTITIES.hvac.main] });
+      queryClient.invalidateQueries({ queryKey: ["entity", ENTITIES.climate.main] });
     },
   });
 

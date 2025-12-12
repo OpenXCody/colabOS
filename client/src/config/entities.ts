@@ -1,13 +1,13 @@
 /**
  * ColabOS Entity Configuration
  * 
- * Maps logical device names to Home Assistant entity IDs.
- * Edit these values to match your Home Assistant configuration.
+ * Maps logical device names to controller entity IDs.
+ * Edit these values to match your controller configuration.
  */
 
 export const ENTITIES = {
-  // HVAC / Climate Control
-  hvac: {
+  // Climate Control
+  climate: {
     main: "climate.colab_hvac",
   },
 
@@ -17,8 +17,8 @@ export const ENTITIES = {
     workbench: "light.colab_workbench",
   },
 
-  // Starlink / Connectivity
-  starlink: {
+  // Connection / Connectivity
+  connection: {
     ping: "sensor.starlink_ping",
     connected: "binary_sensor.starlink_connected",
   },
@@ -26,11 +26,11 @@ export const ENTITIES = {
 
 // Flat list of all entity IDs for batch fetching
 export const ALL_ENTITY_IDS = [
-  ENTITIES.hvac.main,
+  ENTITIES.climate.main,
   ENTITIES.lights.ceiling,
   ENTITIES.lights.workbench,
-  ENTITIES.starlink.ping,
-  ENTITIES.starlink.connected,
+  ENTITIES.connection.ping,
+  ENTITIES.connection.connected,
 ] as const;
 
 // Type helper for entity IDs

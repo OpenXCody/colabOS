@@ -130,18 +130,18 @@ export default function Home() {
   const isPageVisible = usePageVisibility();
   const { status } = useSystemStatus(isPageVisible);
   
-  const hvac = useEntityState(ENTITIES.hvac.main, isPageVisible);
-  const starlink = useEntityState(ENTITIES.starlink.connected, isPageVisible);
+  const climate = useEntityState(ENTITIES.climate.main, isPageVisible);
+  const connection = useEntityState(ENTITIES.connection.connected, isPageVisible);
 
-  const currentTemp = hvac.data?.attributes?.current_temperature as number | undefined;
-  const hvacMode = hvac.data?.state;
-  const isConnected = starlink.data?.state === "on";
+  const currentTemp = climate.data?.attributes?.current_temperature as number | undefined;
+  const climateMode = climate.data?.state;
+  const isConnected = connection.data?.state === "on";
 
   const climateSubtitle = currentTemp !== undefined 
-    ? `${hvacMode ? hvacMode.charAt(0).toUpperCase() + hvacMode.slice(1) : "Active"} · ${currentTemp}°F`
+    ? `${climateMode ? climateMode.charAt(0).toUpperCase() + climateMode.slice(1) : "Active"} · ${currentTemp}°F`
     : undefined;
 
-  const connectionSubtitle = isConnected ? "Starlink connected" : starlink.isError ? undefined : "Disconnected";
+  const connectionSubtitle = isConnected ? "Connected" : connection.isError ? undefined : "Disconnected";
 
   const closeOverlay = () => setActiveView(null);
 
