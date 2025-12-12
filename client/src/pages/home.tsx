@@ -1,10 +1,10 @@
 import { useState, useRef, useCallback } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { getEntityState, getHealth, type EntityState, type HealthResponse } from "@/lib/api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getEntityState, getHealth, runSetup, type EntityState, type HealthResponse } from "@/lib/api";
 import { ENTITIES } from "@/config/entities";
 import { usePageVisibility } from "@/hooks/use-visibility";
 import { useSimulation } from "@/hooks/use-simulation";
-import { Thermometer, Wifi, Lightbulb, Package, Settings, ChevronRight } from "lucide-react";
+import { Thermometer, Wifi, Lightbulb, Package, Settings, ChevronRight, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -172,10 +172,14 @@ export default function Home() {
   const [showPasscodeDialog, setShowPasscodeDialog] = useState(false);
   const [passcode, setPasscode] = useState("");
   const [passcodeError, setPasscodeError] = useState(false);
+  const [showSetupWizard, setShowSetupWizard] = useState(false);
+  const [setupState, setSetupState] = useState<"idle" | "running" | "success" | "error">("idle");
+  const [setupError, setSetupError] = useState<string | null>(null);
   
   const isPageVisible = usePageVisibility();
   const { status } = useSystemStatus(isPageVisible);
   const { isSimulation, toggleSimulation } = useSimulation();
+  const queryClient = useQueryClient();
   
   const climate = useEntityState(ENTITIES.climate.main, isPageVisible);
   const connection = useEntityState(ENTITIES.connection.connected, isPageVisible);
@@ -215,6 +219,45 @@ export default function Home() {
 
   const longPressHandlers = useLongPress(handleLongPress);
 
+  const handleInitiateSetup = () => {
+    setSetupState("idle");
+    setSetupError(null);
+    setShowSetupWizard(true);
+  };
+
+  const handleRunSetup = async () => {
+    setSetupState("running");
+    setSetupError(null);
+    
+    try {
+      const result = await runSetup();
+      
+      if (result.ok) {
+        setSetupState("success");
+        queryClient.invalidateQueries({ queryKey: ["health"] });
+        setTimeout(() => {
+          setShowSetupWizard(false);
+        }, 1500);
+      } else {
+        setSetupState("error");
+        setSetupError(result.error || "Setup failed");
+      }
+    } catch (err) {
+      setSetupState("error");
+      setSetupError(err instanceof Error ? err.message : "Setup failed");
+    }
+  };
+
+  const handleCloseSetupWizard = () => {
+    if (setupState !== "running") {
+      setShowSetupWizard(false);
+      setSetupState("idle");
+      setSetupError(null);
+    }
+  };
+
+  const showSetupCTA = status === "lost";
+
   return (
     <>
       <div className="min-h-screen bg-background flex flex-col">
@@ -241,6 +284,17 @@ export default function Home() {
 
         <div className="flex-1 px-4 py-2">
           <div className="max-w-lg mx-auto">
+            {showSetupCTA && (
+              <div className="py-4">
+                <Button 
+                  onClick={handleInitiateSetup}
+                  className="w-full"
+                  data-testid="button-home-setup"
+                >
+                  Initiate COLAB Setup
+                </Button>
+              </div>
+            )}
             <MenuRow 
               icon={Thermometer}
               title="Climate"
@@ -318,6 +372,63 @@ export default function Home() {
             >
               Submit
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showSetupWizard} onOpenChange={handleCloseSetupWizard}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>COLAB Setup</DialogTitle>
+            <DialogDescription>
+              Establish connection to local hardware controller.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-6">
+            {setupState === "idle" && (
+              <div className="text-center space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  This will attempt to connect to the COLAB controller and verify all hardware connections.
+                </p>
+                <Button 
+                  onClick={handleRunSetup} 
+                  className="w-full"
+                  data-testid="button-run-setup"
+                >
+                  Begin Setup
+                </Button>
+              </div>
+            )}
+            
+            {setupState === "running" && (
+              <div className="flex flex-col items-center gap-4">
+                <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">Establishing connection...</p>
+              </div>
+            )}
+            
+            {setupState === "success" && (
+              <div className="flex flex-col items-center gap-4">
+                <CheckCircle2 className="h-12 w-12 text-status-online" />
+                <p className="text-sm text-status-online">Setup complete!</p>
+              </div>
+            )}
+            
+            {setupState === "error" && (
+              <div className="flex flex-col items-center gap-4">
+                <XCircle className="h-12 w-12 text-status-busy" />
+                <p className="text-sm text-status-busy">{setupError || "Setup failed"}</p>
+                <Button 
+                  onClick={handleRunSetup} 
+                  variant="outline"
+                  className="w-full"
+                  data-testid="button-retry-setup"
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

@@ -176,6 +176,14 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between">
+                <span className="text-sm">Serial Number</span>
+                <span className="text-sm text-muted-foreground">CLSW104</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Model</span>
+                <span className="text-sm text-muted-foreground">Mk 1</span>
+              </div>
+              <div className="flex items-center justify-between">
                 <span className="text-sm">Version</span>
                 <span className="text-sm text-muted-foreground">0.1.0</span>
               </div>
