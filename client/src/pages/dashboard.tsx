@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getEntityState, callService, type EntityState } from "@/lib/api";
 import { ENTITIES } from "@/config/entities";
+import { usePageVisibility } from "@/hooks/use-visibility";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -10,11 +11,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Thermometer, Lightbulb, Wifi, AlertCircle, Lock, Unlock } from "lucide-react";
 
-function useEntityState(entityId: string) {
+const POLL_INTERVAL_MS = 4000;
+
+function useEntityState(entityId: string, isPageVisible: boolean) {
   return useQuery<EntityState>({
     queryKey: ["entity", entityId],
     queryFn: () => getEntityState(entityId),
-    refetchInterval: 10000,
+    refetchInterval: isPageVisible ? POLL_INTERVAL_MS : false,
     retry: false,
   });
 }
@@ -39,11 +42,12 @@ function LoadingState() {
 
 interface HvacCardProps {
   unlocked: boolean;
+  isPageVisible: boolean;
 }
 
-function HvacCard({ unlocked }: HvacCardProps) {
+function HvacCard({ unlocked, isPageVisible }: HvacCardProps) {
   const queryClient = useQueryClient();
-  const { data, isLoading, isError } = useEntityState(ENTITIES.hvac.main);
+  const { data, isLoading, isError } = useEntityState(ENTITIES.hvac.main, isPageVisible);
 
   const currentTemp = data?.attributes?.current_temperature as number | undefined;
   const targetTemp = data?.attributes?.temperature as number | undefined;
@@ -159,12 +163,13 @@ function HvacCard({ unlocked }: HvacCardProps) {
 
 interface LightsCardProps {
   unlocked: boolean;
+  isPageVisible: boolean;
 }
 
-function LightsCard({ unlocked }: LightsCardProps) {
+function LightsCard({ unlocked, isPageVisible }: LightsCardProps) {
   const queryClient = useQueryClient();
-  const ceiling = useEntityState(ENTITIES.lights.ceiling);
-  const workbench = useEntityState(ENTITIES.lights.workbench);
+  const ceiling = useEntityState(ENTITIES.lights.ceiling, isPageVisible);
+  const workbench = useEntityState(ENTITIES.lights.workbench, isPageVisible);
 
   const isLoading = ceiling.isLoading || workbench.isLoading;
   const allError = ceiling.isError && workbench.isError;
@@ -271,9 +276,13 @@ function LightsCard({ unlocked }: LightsCardProps) {
   );
 }
 
-function StarlinkCard() {
-  const ping = useEntityState(ENTITIES.starlink.ping);
-  const connected = useEntityState(ENTITIES.starlink.connected);
+interface StarlinkCardProps {
+  isPageVisible: boolean;
+}
+
+function StarlinkCard({ isPageVisible }: StarlinkCardProps) {
+  const ping = useEntityState(ENTITIES.starlink.ping, isPageVisible);
+  const connected = useEntityState(ENTITIES.starlink.connected, isPageVisible);
 
   const isLoading = ping.isLoading || connected.isLoading;
   const allError = ping.isError && connected.isError;
@@ -321,6 +330,7 @@ function StarlinkCard() {
 
 export default function Dashboard() {
   const [unlocked, setUnlocked] = useState(false);
+  const isPageVisible = usePageVisibility();
 
   return (
     <div className="min-h-screen bg-background">
@@ -357,9 +367,9 @@ export default function Dashboard() {
         <div className="max-w-4xl mx-auto">
           <h2 className="text-lg font-medium mb-6">Dashboard</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <HvacCard unlocked={unlocked} />
-            <LightsCard unlocked={unlocked} />
-            <StarlinkCard />
+            <HvacCard unlocked={unlocked} isPageVisible={isPageVisible} />
+            <LightsCard unlocked={unlocked} isPageVisible={isPageVisible} />
+            <StarlinkCard isPageVisible={isPageVisible} />
           </div>
         </div>
       </main>
