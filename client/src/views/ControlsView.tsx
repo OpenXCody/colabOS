@@ -28,10 +28,9 @@ function useEntityState(entityId: string, isPageVisible: boolean) {
 
 interface ControlsViewProps {
   onBack: () => void;
-  embedded?: boolean;
 }
 
-export default function ControlsView({ onBack, embedded = false }: ControlsViewProps) {
+export default function ControlsView({ onBack }: ControlsViewProps) {
   const [simLights, setSimLights] = useState(SIMULATION_CONTROLS.lights);
   const [simOutlets, setSimOutlets] = useState(SIMULATION_CONTROLS.outlets);
   
@@ -89,12 +88,8 @@ export default function ControlsView({ onBack, embedded = false }: ControlsViewP
 
   const isDisabled = toggleMutation.isPending || brightnessMutation.isPending;
 
-  const containerClass = embedded 
-    ? "flex flex-col h-full" 
-    : "fixed inset-0 bg-background z-50 flex flex-col";
-
   return (
-    <div className={containerClass}>
+    <div className="fixed inset-0 bg-background z-50 flex flex-col">
       <header className="border-b border-border px-4 py-3 flex-shrink-0">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -107,7 +102,7 @@ export default function ControlsView({ onBack, embedded = false }: ControlsViewP
       </header>
 
       <main className="flex-1 overflow-auto p-6">
-        <div className={embedded ? "space-y-4" : "max-w-lg mx-auto space-y-4"}>
+        <div className="max-w-lg mx-auto space-y-4">
           {showLoading ? (
             <div className="space-y-4">
               <Skeleton className="h-24 w-full" />

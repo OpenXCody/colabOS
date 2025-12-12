@@ -125,20 +125,20 @@ interface MenuRowProps {
 function MenuRow({ icon: Icon, title, subtitle, onClick, testId }: MenuRowProps) {
   return (
     <div 
-      className="flex items-center justify-between py-3 px-4 hover-elevate active-elevate-2 cursor-pointer border-b border-border last:border-b-0"
+      className="flex items-center justify-between py-4 px-4 hover-elevate active-elevate-2 cursor-pointer border-b border-border last:border-b-0"
       onClick={onClick}
       data-testid={testId}
     >
-      <div className="flex items-center gap-3">
-        <Icon className="h-5 w-5 text-muted-foreground flex-shrink-0" />
-        <div className="min-h-[2.5rem] flex flex-col justify-center">
+      <div className="flex items-center gap-4">
+        <Icon className="h-5 w-5 text-muted-foreground" />
+        <div className="min-h-[2.75rem] flex flex-col justify-center">
           <span className="text-base font-medium">{title}</span>
           <p className={`text-sm text-muted-foreground ${subtitle ? 'visible' : 'invisible'}`}>
             {subtitle || '\u00A0'}
           </p>
         </div>
       </div>
-      <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+      <ChevronRight className="h-5 w-5 text-muted-foreground" />
     </div>
   );
 }
@@ -281,18 +281,18 @@ export default function Home() {
   const showSetupCTA = !isSimulation && status === "lost";
 
   const portraitLayout = (
-    <div className="h-screen bg-background flex flex-col overflow-hidden">
-      <div className="relative h-[240px] flex-shrink-0 overflow-hidden bg-black">
+    <div className="min-h-screen bg-background flex flex-col">
+      <div className="relative h-64 overflow-hidden bg-black flex-shrink-0">
         <HomeStatusIndicator status={status} />
         <img 
           src={colabHero} 
           alt="COLAB Container" 
-          className="w-full h-full object-cover object-top opacity-90 select-none pointer-events-none"
+          className="w-full h-full object-cover object-center opacity-90 select-none pointer-events-none"
           draggable={false}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
         <div 
-          className="absolute bottom-4 left-5 cursor-default"
+          className="absolute bottom-4 left-4 cursor-default"
           {...longPressHandlers}
           data-testid="hero-trigger"
         >
@@ -301,13 +301,13 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col px-5 py-4">
-        <div className="max-w-lg mx-auto w-full flex flex-col space-y-1">
+      <div className="flex-1 px-4 py-2">
+        <div className="max-w-lg mx-auto">
           {showSetupCTA && (
-            <div className="pb-3">
+            <div className="py-4">
               <Button 
                 onClick={handleInitiateSetup}
-                className="w-full h-12 text-base"
+                className="w-full"
                 data-testid="button-home-setup"
               >
                 Initialize COLAB Setup
@@ -359,22 +359,19 @@ export default function Home() {
           climateSubtitle={climateSubtitle}
           connectionSubtitle={connectionSubtitle}
           showSetupCTA={showSetupCTA}
-          activeView={activeView}
           onOpenView={setActiveView}
-          onCloseView={closeOverlay}
           onInitiateSetup={handleInitiateSetup}
           longPressHandlers={longPressHandlers}
         />
       ) : (
-        <>
-          {portraitLayout}
-          {activeView === "climate" && <ClimateView onBack={closeOverlay} />}
-          {activeView === "connection" && <ConnectionView onBack={closeOverlay} />}
-          {activeView === "controls" && <ControlsView onBack={closeOverlay} />}
-          {activeView === "inventory" && <InventoryView onBack={closeOverlay} />}
-          {activeView === "settings" && <SettingsView onBack={closeOverlay} />}
-        </>
+        portraitLayout
       )}
+
+      {activeView === "climate" && <ClimateView onBack={closeOverlay} />}
+      {activeView === "connection" && <ConnectionView onBack={closeOverlay} />}
+      {activeView === "controls" && <ControlsView onBack={closeOverlay} />}
+      {activeView === "inventory" && <InventoryView onBack={closeOverlay} />}
+      {activeView === "settings" && <SettingsView onBack={closeOverlay} />}
 
       <Dialog open={showPasscodeDialog} onOpenChange={setShowPasscodeDialog}>
         <DialogContent className="sm:max-w-sm">

@@ -8,7 +8,6 @@ import { SIMULATION_INVENTORY, type InventoryItem } from "@/config/simulation-da
 
 interface InventoryViewProps {
   onBack: () => void;
-  embedded?: boolean;
 }
 
 function getCategoryIcon(category: InventoryItem["category"]) {
@@ -152,7 +151,7 @@ function ItemDetailOverlay({
   );
 }
 
-export default function InventoryView({ onBack, embedded = false }: InventoryViewProps) {
+export default function InventoryView({ onBack }: InventoryViewProps) {
   const { isSimulation } = useSimulation();
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
@@ -166,13 +165,9 @@ export default function InventoryView({ onBack, embedded = false }: InventoryVie
 
   const categoryOrder: InventoryItem["category"][] = ["equipment", "workstation", "tools", "consumables"];
 
-  const containerClass = embedded 
-    ? "flex flex-col h-full" 
-    : "fixed inset-0 bg-background z-50 flex flex-col";
-
   return (
     <>
-      <div className={containerClass}>
+      <div className="fixed inset-0 bg-background z-50 flex flex-col">
         <header className="border-b border-border px-4 py-3 flex-shrink-0">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back">
@@ -183,7 +178,7 @@ export default function InventoryView({ onBack, embedded = false }: InventoryVie
         </header>
 
         <main className="flex-1 overflow-auto p-6">
-          <div className={embedded ? "space-y-4" : "max-w-lg mx-auto space-y-4"}>
+          <div className="max-w-lg mx-auto space-y-4">
             {isSimulation ? (
               categoryOrder.map((category) => {
                 const items = groupedInventory[category];
