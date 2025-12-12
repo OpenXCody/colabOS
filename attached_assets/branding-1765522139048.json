@@ -1,0 +1,96 @@
+{
+  "colorScheme": "dark",
+  "fonts": [
+    {
+      "family": "Oxanium",
+      "role": "body"
+    }
+  ],
+  "colors": {
+    "primary": "#9CA3AF",
+    "accent": "#1F1F1F",
+    "background": "#0A0A0A",
+    "textPrimary": "#E8E8E8",
+    "link": "#9CA3AF"
+  },
+  "typography": {
+    "fontFamilies": {
+      "primary": "Oxanium",
+      "heading": "Oxanium"
+    },
+    "fontStacks": {
+      "heading": [
+        "Oxanium",
+        "sans-serif"
+      ],
+      "body": [
+        "Oxanium",
+        "sans-serif"
+      ],
+      "paragraph": [
+        "Oxanium",
+        "sans-serif"
+      ]
+    },
+    "fontSizes": {
+      "h1": "128px",
+      "h2": "72px",
+      "body": "20px"
+    }
+  },
+  "spacing": {
+    "baseUnit": 4,
+    "borderRadius": "6px"
+  },
+  "components": {
+    "input": {
+      "borderColor": "#CCCCCC",
+      "borderRadius": "6px"
+    },
+    "buttonPrimary": {
+      "background": "#1F1F1F",
+      "textColor": "#FFFFFF",
+      "borderColor": "#363636",
+      "borderRadius": "6.4px",
+      "shadow": "none"
+    }
+  },
+  "images": {
+    "logo": "https://www.openxcolab.com/assets/IMG_3486_1763449821075-ScGAx3W8.png",
+    "favicon": "https://www.openxcolab.com/favicon.ico",
+    "ogImage": "https://openxcolab.com/assets/COLAB_homepage_social_preview_a1769a2f-KyNLrR32.png"
+  },
+  "__framework_hints": [],
+  "__llm_logo_reasoning": {
+    "selectedIndex": 0,
+    "reasoning": "Logo #0 is the only one that visually represents the brand name 'COLAB by Open X' and is located in the header, linking to the homepage, which is a strong indicator of it being the main brand logo.",
+    "confidence": 0.95
+  },
+  "__llm_button_reasoning": {
+    "primary": {
+      "index": 3,
+      "text": "Talk to our team",
+      "reasoning": "Button #3 ('Talk to our team') has a distinct background color (#1F1F1F) that stands out from the other buttons, which are all dark (#0A0A0A). It also has a clear call-to-action text that encourages user engagement, making it the primary CTA."
+    },
+    "secondary": {
+      "index": -1,
+      "text": "N/A",
+      "reasoning": "There are no buttons with a different background color from the primary button selected. All other buttons are in the same color group (#0A0A0A), making it impossible to select a valid secondary button."
+    },
+    "confidence": 0.9
+  },
+  "personality": {
+    "tone": "professional",
+    "energy": "medium",
+    "targetAudience": "business professionals and organizations seeking collaboration solutions"
+  },
+  "designSystem": {
+    "framework": "tailwind",
+    "componentLibrary": null
+  },
+  "confidence": {
+    "buttons": 0.9,
+    "colors": 0.95,
+    "overall": 0.925
+  }
+}
