@@ -48,9 +48,10 @@ function useSystemStatus(isPageVisible: boolean) {
 
 interface SettingsViewProps {
   onBack: () => void;
+  embedded?: boolean;
 }
 
-export default function SettingsView({ onBack }: SettingsViewProps) {
+export default function SettingsView({ onBack, embedded = false }: SettingsViewProps) {
   const [showSetupWizard, setShowSetupWizard] = useState(false);
   const [setupState, setSetupState] = useState<"idle" | "running" | "success" | "error">("idle");
   const [setupError, setSetupError] = useState<string | null>(null);
@@ -124,17 +125,21 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
 
   const showSetupButton = !isSimulation && status === "lost";
 
+  const containerClass = embedded 
+    ? "flex flex-col h-full" 
+    : "fixed inset-0 bg-background z-50 flex flex-col";
+
   return (
-    <div className="fixed inset-0 bg-background z-50 flex flex-col">
+    <div className={containerClass}>
       <header className="border-b border-border px-4 py-3 flex-shrink-0">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back">
               <ChevronLeft className="h-5 w-5" />
             </Button>
             <h1 className="text-xl font-semibold tracking-wider">Settings</h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {isSimulation && (
               <Badge 
                 variant="outline" 
@@ -156,7 +161,7 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
       </header>
 
       <main className="flex-1 overflow-auto p-6">
-        <div className="max-w-lg mx-auto space-y-4">
+        <div className={embedded ? "space-y-4" : "max-w-lg mx-auto space-y-4"}>
           {showSetupButton && (
             <Button 
               onClick={handleInitiateSetup}

@@ -361,19 +361,22 @@ export default function Home() {
           climateSubtitle={climateSubtitle}
           connectionSubtitle={connectionSubtitle}
           showSetupCTA={showSetupCTA}
+          activeView={activeView}
           onOpenView={setActiveView}
+          onCloseView={closeOverlay}
           onInitiateSetup={handleInitiateSetup}
           longPressHandlers={longPressHandlers}
         />
       ) : (
-        portraitLayout
+        <>
+          {portraitLayout}
+          {activeView === "climate" && <ClimateView onBack={closeOverlay} />}
+          {activeView === "connection" && <ConnectionView onBack={closeOverlay} />}
+          {activeView === "controls" && <ControlsView onBack={closeOverlay} />}
+          {activeView === "inventory" && <InventoryView onBack={closeOverlay} />}
+          {activeView === "settings" && <SettingsView onBack={closeOverlay} />}
+        </>
       )}
-
-      {activeView === "climate" && <ClimateView onBack={closeOverlay} />}
-      {activeView === "connection" && <ConnectionView onBack={closeOverlay} />}
-      {activeView === "controls" && <ControlsView onBack={closeOverlay} />}
-      {activeView === "inventory" && <InventoryView onBack={closeOverlay} />}
-      {activeView === "settings" && <SettingsView onBack={closeOverlay} />}
 
       <Dialog open={showPasscodeDialog} onOpenChange={setShowPasscodeDialog}>
         <DialogContent className="sm:max-w-sm">

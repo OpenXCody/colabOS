@@ -35,9 +35,10 @@ function useHealthStatus(isPageVisible: boolean) {
 
 interface ConnectionViewProps {
   onBack: () => void;
+  embedded?: boolean;
 }
 
-export default function ConnectionView({ onBack }: ConnectionViewProps) {
+export default function ConnectionView({ onBack, embedded = false }: ConnectionViewProps) {
   const isPageVisible = usePageVisibility();
   const { isSimulation } = useSimulation();
   
@@ -55,8 +56,12 @@ export default function ConnectionView({ onBack }: ConnectionViewProps) {
 
   const stats = isSimulation ? SIMULATION_STARLINK_STATS : null;
 
+  const containerClass = embedded 
+    ? "flex flex-col h-full" 
+    : "fixed inset-0 bg-background z-50 flex flex-col";
+
   return (
-    <div className="fixed inset-0 bg-background z-50 flex flex-col">
+    <div className={containerClass}>
       <header className="border-b border-border px-4 py-3 flex-shrink-0">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back">
@@ -67,7 +72,7 @@ export default function ConnectionView({ onBack }: ConnectionViewProps) {
       </header>
 
       <main className="flex-1 overflow-auto p-6">
-        <div className="max-w-lg mx-auto space-y-4">
+        <div className={embedded ? "space-y-4" : "max-w-lg mx-auto space-y-4"}>
           {showLoading ? (
             <div className="space-y-4">
               <Skeleton className="h-24 w-full" />

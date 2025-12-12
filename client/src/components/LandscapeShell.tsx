@@ -3,8 +3,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import colabHero from "@/assets/colab-hero.png";
+import ClimateView from "@/views/ClimateView";
+import ConnectionView from "@/views/ConnectionView";
+import ControlsView from "@/views/ControlsView";
+import InventoryView from "@/views/InventoryView";
+import SettingsView from "@/views/SettingsView";
 
-type OverlayView = "climate" | "connection" | "controls" | "inventory" | "settings";
+type OverlayView = "climate" | "connection" | "controls" | "inventory" | "settings" | null;
 type SystemStatus = "operational" | "establishing" | "lost" | "uncommissioned";
 
 interface HotspotProps {
@@ -117,7 +122,9 @@ interface LandscapeShellProps {
   climateSubtitle?: string;
   connectionSubtitle?: string;
   showSetupCTA: boolean;
+  activeView: OverlayView;
   onOpenView: (view: OverlayView) => void;
+  onCloseView: () => void;
   onInitiateSetup: () => void;
   longPressHandlers: {
     onMouseDown: () => void;
@@ -134,10 +141,89 @@ export default function LandscapeShell({
   climateSubtitle,
   connectionSubtitle,
   showSetupCTA,
+  activeView,
   onOpenView,
+  onCloseView,
   onInitiateSetup,
   longPressHandlers,
 }: LandscapeShellProps) {
+  const renderSummaryCards = () => (
+    <>
+      <div className="flex items-center justify-between gap-2 p-4 border-b border-border">
+        <h2 className="text-xl font-semibold">Systems</h2>
+        <LandscapeStatusIndicator status={status} />
+      </div>
+      
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="space-y-3">
+          {showSetupCTA && (
+            <Button 
+              onClick={onInitiateSetup}
+              className="w-full h-14 text-base"
+              data-testid="button-landscape-setup"
+            >
+              Initialize COLAB Setup
+            </Button>
+          )}
+          
+          <SummaryCard
+            icon={Thermometer}
+            title="Climate"
+            subtitle={climateSubtitle}
+            onClick={() => onOpenView("climate")}
+            testId="card-climate"
+          />
+          
+          <SummaryCard
+            icon={Wifi}
+            title="Connection"
+            subtitle={connectionSubtitle}
+            onClick={() => onOpenView("connection")}
+            testId="card-connection"
+          />
+          
+          <SummaryCard
+            icon={Lightbulb}
+            title="Controls"
+            onClick={() => onOpenView("controls")}
+            testId="card-controls"
+          />
+          
+          <SummaryCard
+            icon={Package}
+            title="Inventory"
+            onClick={() => onOpenView("inventory")}
+            testId="card-inventory"
+          />
+          
+          <SummaryCard
+            icon={Settings}
+            title="Settings"
+            onClick={() => onOpenView("settings")}
+            testId="card-settings"
+          />
+        </div>
+      </div>
+    </>
+  );
+
+  const renderActiveView = () => {
+    switch (activeView) {
+      case "climate":
+        return <ClimateView onBack={onCloseView} embedded />;
+      case "connection":
+        return <ConnectionView onBack={onCloseView} embedded />;
+      case "controls":
+        return <ControlsView onBack={onCloseView} embedded />;
+      case "inventory":
+        return <InventoryView onBack={onCloseView} embedded />;
+      case "settings":
+        return <SettingsView onBack={onCloseView} embedded />;
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="h-screen w-screen bg-background flex overflow-hidden">
       <div className="relative flex-1 h-full bg-black">
@@ -193,61 +279,7 @@ export default function LandscapeShell({
       </div>
 
       <div className="w-[400px] h-full flex flex-col bg-background border-l border-border">
-        <div className="flex items-center justify-between gap-2 p-4 border-b border-border">
-          <h2 className="text-xl font-semibold">Systems</h2>
-          <LandscapeStatusIndicator status={status} />
-        </div>
-        
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="space-y-3">
-            {showSetupCTA && (
-              <Button 
-                onClick={onInitiateSetup}
-                className="w-full h-14 text-base"
-                data-testid="button-landscape-setup"
-              >
-                Initialize COLAB Setup
-              </Button>
-            )}
-            
-            <SummaryCard
-              icon={Thermometer}
-              title="Climate"
-              subtitle={climateSubtitle}
-              onClick={() => onOpenView("climate")}
-              testId="card-climate"
-            />
-            
-            <SummaryCard
-              icon={Wifi}
-              title="Connection"
-              subtitle={connectionSubtitle}
-              onClick={() => onOpenView("connection")}
-              testId="card-connection"
-            />
-            
-            <SummaryCard
-              icon={Lightbulb}
-              title="Controls"
-              onClick={() => onOpenView("controls")}
-              testId="card-controls"
-            />
-            
-            <SummaryCard
-              icon={Package}
-              title="Inventory"
-              onClick={() => onOpenView("inventory")}
-              testId="card-inventory"
-            />
-            
-            <SummaryCard
-              icon={Settings}
-              title="Settings"
-              onClick={() => onOpenView("settings")}
-              testId="card-settings"
-            />
-          </div>
-        </div>
+        {activeView ? renderActiveView() : renderSummaryCards()}
       </div>
     </div>
   );
