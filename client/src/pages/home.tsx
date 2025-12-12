@@ -125,20 +125,20 @@ interface MenuRowProps {
 function MenuRow({ icon: Icon, title, subtitle, onClick, testId }: MenuRowProps) {
   return (
     <div 
-      className="flex items-center justify-between py-4 px-4 hover-elevate active-elevate-2 cursor-pointer border-b border-border last:border-b-0"
+      className="flex items-center justify-between py-3 px-4 hover-elevate active-elevate-2 cursor-pointer border-b border-border last:border-b-0"
       onClick={onClick}
       data-testid={testId}
     >
-      <div className="flex items-center gap-4">
-        <Icon className="h-5 w-5 text-muted-foreground" />
-        <div className="min-h-[2.75rem] flex flex-col justify-center">
+      <div className="flex items-center gap-3">
+        <Icon className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+        <div className="min-h-[2.5rem] flex flex-col justify-center">
           <span className="text-base font-medium">{title}</span>
           <p className={`text-sm text-muted-foreground ${subtitle ? 'visible' : 'invisible'}`}>
             {subtitle || '\u00A0'}
           </p>
         </div>
       </div>
-      <ChevronRight className="h-5 w-5 text-muted-foreground" />
+      <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0" />
     </div>
   );
 }
@@ -282,17 +282,17 @@ export default function Home() {
 
   const portraitLayout = (
     <div className="h-screen bg-background flex flex-col overflow-hidden">
-      <div className="relative min-h-[35vh] flex-shrink-0 overflow-hidden bg-black">
+      <div className="relative h-[240px] flex-shrink-0 overflow-hidden bg-black">
         <HomeStatusIndicator status={status} />
         <img 
           src={colabHero} 
           alt="COLAB Container" 
-          className="w-full h-full object-cover object-center opacity-90 select-none pointer-events-none"
+          className="w-full h-full object-cover object-top opacity-90 select-none pointer-events-none"
           draggable={false}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
         <div 
-          className="absolute bottom-6 left-5 cursor-default"
+          className="absolute bottom-4 left-5 cursor-default"
           {...longPressHandlers}
           data-testid="hero-trigger"
         >
@@ -301,53 +301,51 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col px-5 py-6 overflow-y-auto">
-        <div className="max-w-lg mx-auto w-full flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col px-5 py-4">
+        <div className="max-w-lg mx-auto w-full flex flex-col space-y-1">
           {showSetupCTA && (
-            <div className="pb-4">
+            <div className="pb-3">
               <Button 
                 onClick={handleInitiateSetup}
-                className="w-full h-14 text-base"
+                className="w-full h-12 text-base"
                 data-testid="button-home-setup"
               >
                 Initialize COLAB Setup
               </Button>
             </div>
           )}
-          <div className="flex-1 flex flex-col justify-evenly gap-1">
-            <MenuRow 
-              icon={Thermometer}
-              title="Climate"
-              subtitle={climateSubtitle}
-              onClick={() => setActiveView("climate")}
-              testId="menu-climate"
-            />
-            <MenuRow 
-              icon={Wifi}
-              title="Connection"
-              subtitle={connectionSubtitle}
-              onClick={() => setActiveView("connection")}
-              testId="menu-connection"
-            />
-            <MenuRow 
-              icon={Lightbulb}
-              title="Controls"
-              onClick={() => setActiveView("controls")}
-              testId="menu-controls"
-            />
-            <MenuRow 
-              icon={Package}
-              title="Inventory"
-              onClick={() => setActiveView("inventory")}
-              testId="menu-inventory"
-            />
-            <MenuRow 
-              icon={Settings}
-              title="Settings"
-              onClick={() => setActiveView("settings")}
-              testId="menu-settings"
-            />
-          </div>
+          <MenuRow 
+            icon={Thermometer}
+            title="Climate"
+            subtitle={climateSubtitle}
+            onClick={() => setActiveView("climate")}
+            testId="menu-climate"
+          />
+          <MenuRow 
+            icon={Wifi}
+            title="Connection"
+            subtitle={connectionSubtitle}
+            onClick={() => setActiveView("connection")}
+            testId="menu-connection"
+          />
+          <MenuRow 
+            icon={Lightbulb}
+            title="Controls"
+            onClick={() => setActiveView("controls")}
+            testId="menu-controls"
+          />
+          <MenuRow 
+            icon={Package}
+            title="Inventory"
+            onClick={() => setActiveView("inventory")}
+            testId="menu-inventory"
+          />
+          <MenuRow 
+            icon={Settings}
+            title="Settings"
+            onClick={() => setActiveView("settings")}
+            testId="menu-settings"
+          />
         </div>
       </div>
     </div>
