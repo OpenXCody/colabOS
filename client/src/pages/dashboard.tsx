@@ -1,9 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import { getEntityState, type EntityState } from "@/lib/api";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getEntityState, callService, type EntityState } from "@/lib/api";
 import { ENTITIES } from "@/config/entities";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Thermometer, Lightbulb, Wifi, AlertCircle } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Thermometer, Lightbulb, Wifi, AlertCircle, Lock, Unlock } from "lucide-react";
 
 function useEntityState(entityId: string) {
   return useQuery<EntityState>({
@@ -32,13 +37,55 @@ function LoadingState() {
   );
 }
 
-function HvacCard() {
+interface HvacCardProps {
+  unlocked: boolean;
+}
+
+function HvacCard({ unlocked }: HvacCardProps) {
+  const queryClient = useQueryClient();
   const { data, isLoading, isError } = useEntityState(ENTITIES.hvac.main);
 
   const currentTemp = data?.attributes?.current_temperature as number | undefined;
   const targetTemp = data?.attributes?.temperature as number | undefined;
   const hvacMode = data?.attributes?.hvac_mode as string | undefined;
+  const hvacModes = data?.attributes?.hvac_modes as string[] | undefined;
+  const minTemp = (data?.attributes?.min_temp as number) ?? 16;
+  const maxTemp = (data?.attributes?.max_temp as number) ?? 30;
   const state = data?.state;
+
+  const setModeMutation = useMutation({
+    mutationFn: (mode: string) => 
+      callService("climate", "set_hvac_mode", { 
+        entity_id: ENTITIES.hvac.main, 
+        hvac_mode: mode 
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["entity", ENTITIES.hvac.main] });
+    },
+  });
+
+  const setTempMutation = useMutation({
+    mutationFn: (temperature: number) => 
+      callService("climate", "set_temperature", { 
+        entity_id: ENTITIES.hvac.main, 
+        temperature 
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["entity", ENTITIES.hvac.main] });
+    },
+  });
+
+  const handleModeChange = (mode: string) => {
+    setModeMutation.mutate(mode);
+  };
+
+  const handleTempChange = (values: number[]) => {
+    if (values[0] !== undefined) {
+      setTempMutation.mutate(values[0]);
+    }
+  };
+
+  const isDisabled = !unlocked || setModeMutation.isPending || setTempMutation.isPending;
 
   return (
     <Card data-testid="card-hvac">
@@ -54,7 +101,7 @@ function HvacCard() {
         ) : isError ? (
           <NotConfigured />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-semibold">
                 {currentTemp !== undefined ? `${currentTemp}°` : "--"}
@@ -65,11 +112,43 @@ function HvacCard() {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <div className={`h-2 w-2 rounded-full ${state === "off" ? "bg-muted-foreground" : "bg-status-online"}`} />
-              <span className="text-sm text-muted-foreground capitalize">
-                {hvacMode || state || "Unknown"}
-              </span>
+            
+            <div className={`space-y-4 ${!unlocked ? "opacity-50" : ""}`}>
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">Mode</Label>
+                <Select 
+                  value={hvacMode || state || ""} 
+                  onValueChange={handleModeChange}
+                  disabled={isDisabled}
+                >
+                  <SelectTrigger data-testid="select-hvac-mode">
+                    <SelectValue placeholder="Select mode" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(hvacModes || ["off", "heat", "cool", "auto"]).map((mode) => (
+                      <SelectItem key={mode} value={mode}>
+                        {mode.charAt(0).toUpperCase() + mode.slice(1)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs text-muted-foreground">Target Temperature</Label>
+                  <span className="text-xs text-muted-foreground">{targetTemp ?? minTemp}°</span>
+                </div>
+                <Slider
+                  value={[targetTemp ?? minTemp]}
+                  min={minTemp}
+                  max={maxTemp}
+                  step={0.5}
+                  onValueCommit={handleTempChange}
+                  disabled={isDisabled}
+                  data-testid="slider-hvac-temp"
+                />
+              </div>
             </div>
           </div>
         )}
@@ -78,17 +157,43 @@ function HvacCard() {
   );
 }
 
-function LightsCard() {
+interface LightsCardProps {
+  unlocked: boolean;
+}
+
+function LightsCard({ unlocked }: LightsCardProps) {
+  const queryClient = useQueryClient();
   const ceiling = useEntityState(ENTITIES.lights.ceiling);
   const workbench = useEntityState(ENTITIES.lights.workbench);
 
   const isLoading = ceiling.isLoading || workbench.isLoading;
   const allError = ceiling.isError && workbench.isError;
 
+  const toggleMutation = useMutation({
+    mutationFn: (entityId: string) => 
+      callService("light", "toggle", { entity_id: entityId }),
+    onSuccess: (_data, entityId) => {
+      queryClient.invalidateQueries({ queryKey: ["entity", entityId] });
+    },
+  });
+
+  const brightnessMutation = useMutation({
+    mutationFn: ({ entityId, brightness }: { entityId: string; brightness: number }) => 
+      callService("light", "turn_on", { 
+        entity_id: entityId, 
+        brightness_pct: brightness 
+      }),
+    onSuccess: (_data, { entityId }) => {
+      queryClient.invalidateQueries({ queryKey: ["entity", entityId] });
+    },
+  });
+
   const lights = [
-    { name: "Ceiling", data: ceiling.data, isError: ceiling.isError },
-    { name: "Workbench", data: workbench.data, isError: workbench.isError },
+    { name: "Ceiling", entityId: ENTITIES.lights.ceiling, data: ceiling.data, isError: ceiling.isError },
+    { name: "Workbench", entityId: ENTITIES.lights.workbench, data: workbench.data, isError: workbench.isError },
   ];
+
+  const isDisabled = !unlocked || toggleMutation.isPending || brightnessMutation.isPending;
 
   return (
     <Card data-testid="card-lights">
@@ -104,7 +209,7 @@ function LightsCard() {
         ) : allError ? (
           <NotConfigured />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {lights.map((light) => {
               if (light.isError) {
                 return (
@@ -119,17 +224,43 @@ function LightsCard() {
               const brightness = light.data?.attributes?.brightness as number | undefined;
               const brightnessPercent = brightness !== undefined 
                 ? Math.round((brightness / 255) * 100) 
-                : null;
+                : 100;
 
               return (
-                <div key={light.name} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className={`h-2 w-2 rounded-full ${isOn ? "bg-status-online" : "bg-muted-foreground"}`} />
-                    <span className="text-sm">{light.name}</span>
+                <div key={light.name} className={`space-y-3 ${!unlocked ? "opacity-50" : ""}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className={`h-2 w-2 rounded-full ${isOn ? "bg-status-online" : "bg-muted-foreground"}`} />
+                      <span className="text-sm">{light.name}</span>
+                    </div>
+                    <Switch
+                      checked={isOn}
+                      onCheckedChange={() => toggleMutation.mutate(light.entityId)}
+                      disabled={isDisabled}
+                      data-testid={`toggle-${light.name.toLowerCase()}`}
+                    />
                   </div>
-                  <span className="text-sm text-muted-foreground">
-                    {isOn ? (brightnessPercent !== null ? `${brightnessPercent}%` : "On") : "Off"}
-                  </span>
+                  {isOn && (
+                    <div className="space-y-2 pl-4">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs text-muted-foreground">Brightness</Label>
+                        <span className="text-xs text-muted-foreground">{brightnessPercent}%</span>
+                      </div>
+                      <Slider
+                        value={[brightnessPercent]}
+                        min={1}
+                        max={100}
+                        step={1}
+                        onValueCommit={(values) => {
+                          if (values[0] !== undefined) {
+                            brightnessMutation.mutate({ entityId: light.entityId, brightness: values[0] });
+                          }
+                        }}
+                        disabled={isDisabled}
+                        data-testid={`brightness-${light.name.toLowerCase()}`}
+                      />
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -189,16 +320,36 @@ function StarlinkCard() {
 }
 
 export default function Dashboard() {
+  const [unlocked, setUnlocked] = useState(false);
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border px-6 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-foreground">
-            <span className="text-lg font-bold text-background tracking-wider">C</span>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-foreground">
+              <span className="text-lg font-bold text-background tracking-wider">C</span>
+            </div>
+            <div>
+              <h1 className="text-xl font-semibold tracking-wider">ColabOS</h1>
+              <p className="text-xs text-muted-foreground">Control Panel</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-semibold tracking-wider">ColabOS</h1>
-            <p className="text-xs text-muted-foreground">Control Panel</p>
+          <div className="flex items-center gap-3">
+            {unlocked ? (
+              <Unlock className="h-4 w-4 text-status-online" />
+            ) : (
+              <Lock className="h-4 w-4 text-muted-foreground" />
+            )}
+            <Label htmlFor="unlock-toggle" className="text-sm text-muted-foreground">
+              {unlocked ? "Controls Unlocked" : "Unlock Controls"}
+            </Label>
+            <Switch
+              id="unlock-toggle"
+              checked={unlocked}
+              onCheckedChange={setUnlocked}
+              data-testid="toggle-unlock"
+            />
           </div>
         </div>
       </header>
@@ -206,8 +357,8 @@ export default function Dashboard() {
         <div className="max-w-4xl mx-auto">
           <h2 className="text-lg font-medium mb-6">Dashboard</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <HvacCard />
-            <LightsCard />
+            <HvacCard unlocked={unlocked} />
+            <LightsCard unlocked={unlocked} />
             <StarlinkCard />
           </div>
         </div>
