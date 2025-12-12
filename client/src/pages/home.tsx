@@ -281,8 +281,8 @@ export default function Home() {
   const showSetupCTA = !isSimulation && status === "lost";
 
   const portraitLayout = (
-    <div className="min-h-screen bg-background flex flex-col">
-      <div className="relative h-64 overflow-hidden bg-black flex-shrink-0">
+    <div className="h-screen bg-background flex flex-col overflow-hidden">
+      <div className="relative min-h-[35vh] flex-shrink-0 overflow-hidden bg-black">
         <HomeStatusIndicator status={status} />
         <img 
           src={colabHero} 
@@ -292,7 +292,7 @@ export default function Home() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
         <div 
-          className="absolute bottom-4 left-4 cursor-default"
+          className="absolute bottom-6 left-5 cursor-default"
           {...longPressHandlers}
           data-testid="hero-trigger"
         >
@@ -301,51 +301,53 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="flex-1 px-4 py-2">
-        <div className="max-w-lg mx-auto">
+      <div className="flex-1 flex flex-col px-5 py-6 overflow-y-auto">
+        <div className="max-w-lg mx-auto w-full flex-1 flex flex-col">
           {showSetupCTA && (
-            <div className="py-4">
+            <div className="pb-4">
               <Button 
                 onClick={handleInitiateSetup}
-                className="w-full"
+                className="w-full h-14 text-base"
                 data-testid="button-home-setup"
               >
                 Initialize COLAB Setup
               </Button>
             </div>
           )}
-          <MenuRow 
-            icon={Thermometer}
-            title="Climate"
-            subtitle={climateSubtitle}
-            onClick={() => setActiveView("climate")}
-            testId="menu-climate"
-          />
-          <MenuRow 
-            icon={Wifi}
-            title="Connection"
-            subtitle={connectionSubtitle}
-            onClick={() => setActiveView("connection")}
-            testId="menu-connection"
-          />
-          <MenuRow 
-            icon={Lightbulb}
-            title="Controls"
-            onClick={() => setActiveView("controls")}
-            testId="menu-controls"
-          />
-          <MenuRow 
-            icon={Package}
-            title="Inventory"
-            onClick={() => setActiveView("inventory")}
-            testId="menu-inventory"
-          />
-          <MenuRow 
-            icon={Settings}
-            title="Settings"
-            onClick={() => setActiveView("settings")}
-            testId="menu-settings"
-          />
+          <div className="flex-1 flex flex-col justify-evenly gap-1">
+            <MenuRow 
+              icon={Thermometer}
+              title="Climate"
+              subtitle={climateSubtitle}
+              onClick={() => setActiveView("climate")}
+              testId="menu-climate"
+            />
+            <MenuRow 
+              icon={Wifi}
+              title="Connection"
+              subtitle={connectionSubtitle}
+              onClick={() => setActiveView("connection")}
+              testId="menu-connection"
+            />
+            <MenuRow 
+              icon={Lightbulb}
+              title="Controls"
+              onClick={() => setActiveView("controls")}
+              testId="menu-controls"
+            />
+            <MenuRow 
+              icon={Package}
+              title="Inventory"
+              onClick={() => setActiveView("inventory")}
+              testId="menu-inventory"
+            />
+            <MenuRow 
+              icon={Settings}
+              title="Settings"
+              onClick={() => setActiveView("settings")}
+              testId="menu-settings"
+            />
+          </div>
         </div>
       </div>
     </div>
