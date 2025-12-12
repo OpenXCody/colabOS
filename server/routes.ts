@@ -2,6 +2,8 @@ import type { Express } from "express";
 import type { Server } from "http";
 import { HA_BASE_URL, HA_TOKEN } from "./index";
 
+const HA_TIMEOUT_MS = 6000;
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -13,6 +15,8 @@ export async function registerRoutes(
 
   app.get("/api/ha/states/:entityId", async (req, res) => {
     const { entityId } = req.params;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), HA_TIMEOUT_MS);
     
     try {
       const response = await fetch(`${HA_BASE_URL}/api/states/${entityId}`, {
@@ -20,7 +24,10 @@ export async function registerRoutes(
           "Authorization": `Bearer ${HA_TOKEN}`,
           "Content-Type": "application/json",
         },
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         const text = await response.text();
@@ -35,6 +42,16 @@ export async function registerRoutes(
       const data = await response.json();
       res.json(data);
     } catch (err) {
+      clearTimeout(timeoutId);
+      
+      if (err instanceof Error && err.name === "AbortError") {
+        res.status(504).json({
+          ok: false,
+          error: "Home Assistant timeout",
+        });
+        return;
+      }
+      
       const message = err instanceof Error ? err.message : "Unknown error";
       res.status(502).json({
         ok: false,
@@ -47,6 +64,8 @@ export async function registerRoutes(
   app.post("/api/ha/services/:domain/:service", async (req, res) => {
     const { domain, service } = req.params;
     const body = req.body;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), HA_TIMEOUT_MS);
 
     try {
       const response = await fetch(`${HA_BASE_URL}/api/services/${domain}/${service}`, {
@@ -56,7 +75,10 @@ export async function registerRoutes(
           "Content-Type": "application/json",
         },
         body: JSON.stringify(body),
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         const text = await response.text();
@@ -71,6 +93,16 @@ export async function registerRoutes(
       const data = await response.json();
       res.json(data);
     } catch (err) {
+      clearTimeout(timeoutId);
+      
+      if (err instanceof Error && err.name === "AbortError") {
+        res.status(504).json({
+          ok: false,
+          error: "Home Assistant timeout",
+        });
+        return;
+      }
+      
       const message = err instanceof Error ? err.message : "Unknown error";
       res.status(502).json({
         ok: false,
