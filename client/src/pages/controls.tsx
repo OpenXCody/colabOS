@@ -1,0 +1,175 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { getEntityState, callService, type EntityState } from "@/lib/api";
+import { ENTITIES } from "@/config/entities";
+import { usePageVisibility } from "@/hooks/use-visibility";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, Lock, Unlock, Lightbulb } from "lucide-react";
+
+const POLL_INTERVAL_MS = 4000;
+
+function useEntityState(entityId: string, isPageVisible: boolean) {
+  return useQuery<EntityState>({
+    queryKey: ["entity", entityId],
+    queryFn: () => getEntityState(entityId),
+    refetchInterval: isPageVisible ? POLL_INTERVAL_MS : false,
+    retry: false,
+  });
+}
+
+export default function Controls() {
+  const [unlocked, setUnlocked] = useState(false);
+  const isPageVisible = usePageVisibility();
+  const queryClient = useQueryClient();
+  
+  const ceiling = useEntityState(ENTITIES.lights.ceiling, isPageVisible);
+  const workbench = useEntityState(ENTITIES.lights.workbench, isPageVisible);
+
+  const isLoading = ceiling.isLoading || workbench.isLoading;
+  const allError = ceiling.isError && workbench.isError;
+
+  const toggleMutation = useMutation({
+    mutationFn: (entityId: string) => 
+      callService("light", "toggle", { entity_id: entityId }),
+    onSuccess: (_data, entityId) => {
+      queryClient.invalidateQueries({ queryKey: ["entity", entityId] });
+    },
+  });
+
+  const brightnessMutation = useMutation({
+    mutationFn: ({ entityId, brightness }: { entityId: string; brightness: number }) => 
+      callService("light", "turn_on", { 
+        entity_id: entityId, 
+        brightness_pct: brightness 
+      }),
+    onSuccess: (_data, { entityId }) => {
+      queryClient.invalidateQueries({ queryKey: ["entity", entityId] });
+    },
+  });
+
+  const lights = [
+    { name: "Ceiling Light", entityId: ENTITIES.lights.ceiling, data: ceiling.data, isError: ceiling.isError },
+    { name: "Workbench Light", entityId: ENTITIES.lights.workbench, data: workbench.data, isError: workbench.isError },
+  ];
+
+  const isDisabled = !unlocked || toggleMutation.isPending || brightnessMutation.isPending;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border px-4 py-3">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <Link href="/">
+              <Button variant="ghost" size="icon" data-testid="button-back">
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <h1 className="text-xl font-semibold tracking-wider">Controls</h1>
+          </div>
+          <div className="flex items-center gap-3">
+            {unlocked ? (
+              <Unlock className="h-4 w-4 text-status-online" />
+            ) : (
+              <Lock className="h-4 w-4 text-muted-foreground" />
+            )}
+            <Switch
+              checked={unlocked}
+              onCheckedChange={setUnlocked}
+              data-testid="toggle-unlock"
+            />
+          </div>
+        </div>
+      </header>
+
+      <main className="p-6">
+        <div className="max-w-lg mx-auto space-y-4">
+          {isLoading ? (
+            <div className="space-y-4">
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          ) : allError ? (
+            <Card>
+              <CardContent className="py-8 text-center text-muted-foreground">
+                No controls available
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Lightbulb className="h-5 w-5" />
+                    Lighting
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {lights.map((light) => {
+                    if (light.isError) {
+                      return (
+                        <div key={light.name} className="flex items-center justify-between py-2">
+                          <span className="text-sm">{light.name}</span>
+                          <span className="text-xs text-muted-foreground">Unavailable</span>
+                        </div>
+                      );
+                    }
+
+                    const isOn = light.data?.state === "on";
+                    const brightness = light.data?.attributes?.brightness as number | undefined;
+                    const brightnessPercent = brightness !== undefined 
+                      ? Math.round((brightness / 255) * 100) 
+                      : 100;
+
+                    return (
+                      <div key={light.name} className={`space-y-3 py-2 ${!unlocked ? "opacity-50" : ""}`}>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className={`h-2 w-2 rounded-full ${isOn ? "bg-status-online" : "bg-muted-foreground"}`} />
+                            <span className="text-sm font-medium">{light.name}</span>
+                          </div>
+                          <Switch
+                            checked={isOn}
+                            onCheckedChange={() => toggleMutation.mutate(light.entityId)}
+                            disabled={isDisabled}
+                            data-testid={`toggle-${light.name.toLowerCase().replace(' ', '-')}`}
+                          />
+                        </div>
+                        {isOn && (
+                          <div className="space-y-2 pl-4">
+                            <div className="flex items-center justify-between">
+                              <Label className="text-xs text-muted-foreground">Brightness</Label>
+                              <span className="text-xs text-muted-foreground">{brightnessPercent}%</span>
+                            </div>
+                            <Slider
+                              value={[brightnessPercent]}
+                              min={1}
+                              max={100}
+                              step={1}
+                              onValueCommit={(values) => {
+                                if (values[0] !== undefined) {
+                                  brightnessMutation.mutate({ entityId: light.entityId, brightness: values[0] });
+                                }
+                              }}
+                              disabled={isDisabled}
+                              data-testid={`brightness-${light.name.toLowerCase().replace(' ', '-')}`}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
