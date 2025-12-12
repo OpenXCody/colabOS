@@ -1,0 +1,18 @@
+[Unit]
+Description=ColabOS Kiosk Mode
+Wants=graphical.target
+After=graphical.target
+
+[Service]
+Type=simple
+User=pi
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=/home/pi/.Xauthority
+Environment=DISPLAY_URL=http://localhost
+ExecStartPre=/bin/sleep 10
+ExecStart=/opt/colabos/provisioning/raspberry-pi/kiosk.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical.target
