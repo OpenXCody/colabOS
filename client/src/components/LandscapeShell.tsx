@@ -38,10 +38,21 @@ interface SummaryCardProps {
 }
 
 function SummaryCard({ icon: Icon, title, subtitle, onClick, testId }: SummaryCardProps) {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
   return (
     <Card 
-      className="hover-elevate active-elevate-2 cursor-pointer"
+      className="hover-elevate active-elevate-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       onClick={onClick}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-label={`Open ${title}`}
       data-testid={testId}
     >
       <CardContent className="p-5">
