@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getEntityState, callService, type EntityState } from "@/lib/api";
+import { getEntityState, callService, getHealth, type EntityState, type HealthResponse } from "@/lib/api";
 import { ENTITIES } from "@/config/entities";
 import { usePageVisibility } from "@/hooks/use-visibility";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,9 +9,74 @@ import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Thermometer, Lightbulb, Wifi, AlertCircle, Lock, Unlock } from "lucide-react";
+import { Thermometer, Lightbulb, Wifi, AlertCircle, Lock, Unlock, CircleCheck, CircleAlert, CircleX } from "lucide-react";
 
 const POLL_INTERVAL_MS = 4000;
+const HEALTH_POLL_INTERVAL_MS = 5000;
+
+type ConnectionStatus = "online" | "degraded" | "offline";
+
+function useHealthStatus(isPageVisible: boolean) {
+  const query = useQuery<HealthResponse>({
+    queryKey: ["health"],
+    queryFn: getHealth,
+    refetchInterval: isPageVisible ? HEALTH_POLL_INTERVAL_MS : false,
+    retry: false,
+  });
+
+  let status: ConnectionStatus = "offline";
+  if (query.data) {
+    if (query.data.backend && query.data.homeAssistant) {
+      status = "online";
+    } else if (query.data.backend) {
+      status = "degraded";
+    }
+  }
+
+  return { status, isLoading: query.isLoading };
+}
+
+interface StatusBannerProps {
+  status: ConnectionStatus;
+  isLoading: boolean;
+}
+
+function StatusBanner({ status, isLoading }: StatusBannerProps) {
+  if (isLoading) return null;
+
+  const config = {
+    online: {
+      bg: "bg-status-online/10",
+      text: "text-status-online",
+      icon: CircleCheck,
+      message: "All systems operational",
+    },
+    degraded: {
+      bg: "bg-status-away/10",
+      text: "text-status-away",
+      icon: CircleAlert,
+      message: "Home Assistant unreachable",
+    },
+    offline: {
+      bg: "bg-status-busy/10",
+      text: "text-status-busy",
+      icon: CircleX,
+      message: "Backend unreachable",
+    },
+  }[status];
+
+  const Icon = config.icon;
+
+  return (
+    <div 
+      className={`${config.bg} ${config.text} px-4 py-2 flex items-center justify-center gap-2 text-sm`}
+      data-testid="status-banner"
+    >
+      <Icon className="h-4 w-4" />
+      <span>{config.message}</span>
+    </div>
+  );
+}
 
 function useEntityState(entityId: string, isPageVisible: boolean) {
   return useQuery<EntityState>({
@@ -331,9 +396,11 @@ function StarlinkCard({ isPageVisible }: StarlinkCardProps) {
 export default function Dashboard() {
   const [unlocked, setUnlocked] = useState(false);
   const isPageVisible = usePageVisibility();
+  const { status, isLoading: healthLoading } = useHealthStatus(isPageVisible);
 
   return (
     <div className="min-h-screen bg-background">
+      <StatusBanner status={status} isLoading={healthLoading} />
       <header className="border-b border-border px-6 py-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">

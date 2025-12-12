@@ -8,6 +8,8 @@ export interface ApiError {
 
 export interface HealthResponse {
   ok: true;
+  backend: boolean;
+  homeAssistant: boolean;
 }
 
 export interface EntityState {

@@ -9,8 +9,30 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   
-  app.get("/api/health", (_req, res) => {
-    res.json({ ok: true });
+  app.get("/api/health", async (_req, res) => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3000);
+    
+    let haReachable = false;
+    try {
+      const response = await fetch(`${HA_BASE_URL}/api/`, {
+        headers: {
+          "Authorization": `Bearer ${HA_TOKEN}`,
+        },
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+      haReachable = response.ok;
+    } catch {
+      clearTimeout(timeoutId);
+      haReachable = false;
+    }
+    
+    res.json({ 
+      ok: true, 
+      backend: true,
+      homeAssistant: haReachable,
+    });
   });
 
   app.get("/api/ha/states/:entityId", async (req, res) => {
