@@ -1,0 +1,10 @@
+:80 {
+    handle /ha/* {
+        uri strip_prefix /ha
+        reverse_proxy localhost:8123
+    }
+
+    handle {
+        reverse_proxy app:3000
+    }
+}

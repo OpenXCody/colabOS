@@ -1,0 +1,46 @@
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    privileged: true
+    network_mode: host
+    volumes:
+      - ./homeassistant/config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: colabos-app
+    environment:
+      - NODE_ENV=production
+      - HA_BASE_URL=http://localhost:8123
+      - HA_TOKEN=${HA_TOKEN}
+      - SESSION_SECRET=${SESSION_SECRET}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - homeassistant
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+      - homeassistant
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
