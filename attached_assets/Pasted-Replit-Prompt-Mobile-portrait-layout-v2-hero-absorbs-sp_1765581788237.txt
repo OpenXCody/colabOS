@@ -1,0 +1,91 @@
+Replit Prompt — Mobile portrait layout v2 (hero absorbs space, no crop, no deadspace)
+
+The current portrait layout still has 3 problems: hero looks cropped/cramped at top, menu rows feel squeezed together, and there is unused blank space at bottom.
+
+Fix this by changing portrait layout to a “Hero takes remaining space” strategy.
+
+Requirements (must satisfy)
+
+Portrait home screen fits in one viewport (no scrolling).
+
+Hero must not crop: the container render should be fully visible (no top cut-off).
+
+Menu rows must have consistent comfortable spacing (no squish).
+
+Any extra vertical space should be absorbed by the hero area, not left as blank space at the bottom.
+
+Implementation
+
+In the portrait home component, make the root container:
+
+min-height: 100svh; (use svh, not dvh, to reduce address-bar bounce issues)
+
+display: flex; flex-direction: column;
+
+padding-top: calc(12px + env(safe-area-inset-top));
+
+padding-bottom: calc(12px + env(safe-area-inset-bottom));
+
+overflow: hidden;
+
+Split the screen into 3 sections:
+
+Header (brand text) → flex: 0 0 auto
+
+Hero (image) → flex: 1 1 auto (THIS must grow/shrink to absorb space)
+
+Menu (5 rows) → flex: 0 0 auto
+
+Hero behavior:
+
+Hero wrapper should have:
+
+min-height: clamp(140px, 26vh, 240px);
+
+max-height: clamp(220px, 42vh, 360px);
+
+display:flex; align-items:center; justify-content:center;
+
+Hero <img> must be:
+
+width: 100%; height: 100%;
+
+object-fit: contain; object-position: center;
+
+Never use cover in portrait (cover causes cropping).
+
+Menu behavior:
+
+Remove any justify-content: space-between logic that compresses rows.
+
+Menu should be:
+
+display:flex; flex-direction:column; gap: clamp(10px, 1.6vh, 16px);
+
+Row height:
+
+min-height: 56px; with padding for touch targets (48px+)
+
+Keep the rows readable; do not center everything vertically in a way that makes it look “floating”.
+
+Spacing rule:
+
+Add a single variable --g = clamp(10px, 2vh, 18px) and use it between:
+
+Header → Hero
+
+Hero → Menu
+
+Do not push content downward with large top margins.
+
+Verification
+Add a quick dev note in docs/ui-responsive.md confirming no scroll + no crop on:
+
+375×667 (iPhone SE)
+
+393×852
+
+430×932
+Include screenshots after the change.
+
+Stop when the hero is fully visible (no crop), menu is evenly spaced, and extra height is consumed by the hero rather than bottom blank space.
