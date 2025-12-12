@@ -4,7 +4,7 @@ import { getEntityState, getHealth, type EntityState, type HealthResponse } from
 import { ENTITIES } from "@/config/entities";
 import { usePageVisibility } from "@/hooks/use-visibility";
 import { Thermometer, Wifi, Lightbulb, Package, Settings, ChevronRight, CircleCheck, CircleAlert, CircleX } from "lucide-react";
-import colabHero from "@assets/3A2CAF71-C7DB-4320-AE04-442FD3F45E75_1765527539808.png";
+import colabHero from "@/assets/colab-hero.png";
 
 const POLL_INTERVAL_MS = 4000;
 const HEALTH_POLL_INTERVAL_MS = 5000;
