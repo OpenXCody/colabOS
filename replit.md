@@ -30,9 +30,8 @@ Preferred communication style: Simple, everyday language.
 1. **No local database**: All state comes from Home Assistant - the app is stateless by design
 2. **Polling over WebSockets**: Simple polling mechanism for real-time updates, appropriate for embedded use case
 3. **Security-first proxy**: Browser never receives HA token; all API calls routed through backend
-4. **Lock/unlock pattern**: Controls require explicit unlock action to prevent accidental changes
-5. **Page visibility awareness**: Polling pauses when tab/app is not visible to save resources
-6. **Simulation mode**: Demo mode (passcode: "demo") shows realistic equipment data for sales/demos
+4. **Page visibility awareness**: Polling pauses when tab/app is not visible to save resources
+5. **Simulation mode**: Demo mode (passcode: "demo") shows realistic equipment data for sales/demos
 
 ### Entity Configuration
 Home Assistant entity IDs are centralized in `client/src/config/entities.ts` for easy customization per deployment.

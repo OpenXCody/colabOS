@@ -7,12 +7,11 @@ import { usePageVisibility } from "@/hooks/use-visibility";
 import { useSimulation } from "@/hooks/use-simulation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Lock, Unlock, Droplets } from "lucide-react";
+import { ChevronLeft, Droplets } from "lucide-react";
 
 const POLL_INTERVAL_MS = 4000;
 
@@ -30,7 +29,6 @@ interface ClimateViewProps {
 }
 
 export default function ClimateView({ onBack }: ClimateViewProps) {
-  const [unlocked, setUnlocked] = useState(false);
   const [simTargetTemp, setSimTargetTemp] = useState(70);
   const [simMode, setSimMode] = useState("cool");
   
@@ -92,7 +90,7 @@ export default function ClimateView({ onBack }: ClimateViewProps) {
     }
   };
 
-  const isDisabled = !unlocked || setModeMutation.isPending || setTempMutation.isPending;
+  const isDisabled = setModeMutation.isPending || setTempMutation.isPending;
 
   return (
     <div className="fixed inset-0 bg-background z-50 flex flex-col">
@@ -103,18 +101,6 @@ export default function ClimateView({ onBack }: ClimateViewProps) {
               <ChevronLeft className="h-5 w-5" />
             </Button>
             <h1 className="text-xl font-semibold tracking-wider">Climate</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            {unlocked ? (
-              <Unlock className="h-4 w-4 text-status-online" />
-            ) : (
-              <Lock className="h-4 w-4 text-muted-foreground" />
-            )}
-            <Switch
-              checked={unlocked}
-              onCheckedChange={setUnlocked}
-              data-testid="toggle-unlock"
-            />
           </div>
         </div>
       </header>
@@ -152,7 +138,7 @@ export default function ClimateView({ onBack }: ClimateViewProps) {
                 )}
               </div>
 
-              <Card className={!unlocked ? "opacity-50" : ""}>
+              <Card>
                 <CardContent className="py-4 space-y-4">
                   <div className="space-y-2">
                     <Label className="text-sm text-muted-foreground">Mode</Label>

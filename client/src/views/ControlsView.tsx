@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Lock, Unlock, Lightbulb, Plug } from "lucide-react";
+import { ChevronLeft, Lightbulb, Plug } from "lucide-react";
 
 const POLL_INTERVAL_MS = 4000;
 
@@ -29,7 +29,6 @@ interface ControlsViewProps {
 }
 
 export default function ControlsView({ onBack }: ControlsViewProps) {
-  const [unlocked, setUnlocked] = useState(false);
   const [simLights, setSimLights] = useState(SIMULATION_CONTROLS.lights);
   const [simOutlets, setSimOutlets] = useState(SIMULATION_CONTROLS.outlets);
   
@@ -85,7 +84,7 @@ export default function ControlsView({ onBack }: ControlsViewProps) {
     ));
   };
 
-  const isDisabled = !unlocked || toggleMutation.isPending || brightnessMutation.isPending;
+  const isDisabled = toggleMutation.isPending || brightnessMutation.isPending;
 
   return (
     <div className="fixed inset-0 bg-background z-50 flex flex-col">
@@ -96,18 +95,6 @@ export default function ControlsView({ onBack }: ControlsViewProps) {
               <ChevronLeft className="h-5 w-5" />
             </Button>
             <h1 className="text-xl font-semibold tracking-wider">Controls</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            {unlocked ? (
-              <Unlock className="h-4 w-4 text-status-online" />
-            ) : (
-              <Lock className="h-4 w-4 text-muted-foreground" />
-            )}
-            <Switch
-              checked={unlocked}
-              onCheckedChange={setUnlocked}
-              data-testid="toggle-unlock"
-            />
           </div>
         </div>
       </header>
@@ -139,7 +126,7 @@ export default function ControlsView({ onBack }: ControlsViewProps) {
                     simLights.map((light) => {
                       const isOn = light.state === "on";
                       return (
-                        <div key={light.id} className={`space-y-3 py-2 ${!unlocked ? "opacity-50" : ""}`}>
+                        <div key={light.id} className="space-y-3 py-2">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <div className={`h-2 w-2 rounded-full ${isOn ? "bg-status-online" : "bg-muted-foreground"}`} />
@@ -148,7 +135,6 @@ export default function ControlsView({ onBack }: ControlsViewProps) {
                             <Switch
                               checked={isOn}
                               onCheckedChange={() => handleSimLightToggle(light.id)}
-                              disabled={!unlocked}
                               data-testid={`toggle-${light.id}`}
                             />
                           </div>
@@ -168,7 +154,6 @@ export default function ControlsView({ onBack }: ControlsViewProps) {
                                     handleSimLightBrightness(light.id, values[0]);
                                   }
                                 }}
-                                disabled={!unlocked}
                                 data-testid={`brightness-${light.id}`}
                               />
                             </div>
@@ -194,7 +179,7 @@ export default function ControlsView({ onBack }: ControlsViewProps) {
                         : 100;
 
                       return (
-                        <div key={light.name} className={`space-y-3 py-2 ${!unlocked ? "opacity-50" : ""}`}>
+                        <div key={light.name} className="space-y-3 py-2">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <div className={`h-2 w-2 rounded-full ${isOn ? "bg-status-online" : "bg-muted-foreground"}`} />
@@ -247,7 +232,7 @@ export default function ControlsView({ onBack }: ControlsViewProps) {
                     {simOutlets.map((outlet) => {
                       const isOn = outlet.state === "on";
                       return (
-                        <div key={outlet.id} className={`flex items-center justify-between py-2 ${!unlocked ? "opacity-50" : ""}`}>
+                        <div key={outlet.id} className="flex items-center justify-between py-2">
                           <div className="flex items-center gap-2">
                             <div className={`h-2 w-2 rounded-full ${isOn ? "bg-status-online" : "bg-muted-foreground"}`} />
                             <span className="text-sm font-medium">{outlet.name}</span>
@@ -255,7 +240,6 @@ export default function ControlsView({ onBack }: ControlsViewProps) {
                           <Switch
                             checked={isOn}
                             onCheckedChange={() => handleSimOutletToggle(outlet.id)}
-                            disabled={!unlocked}
                             data-testid={`toggle-${outlet.id}`}
                           />
                         </div>
