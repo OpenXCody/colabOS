@@ -1,10 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
-import { getHealth, type HealthResponse } from "@/lib/api";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getHealth, runSetup, type HealthResponse } from "@/lib/api";
 import { usePageVisibility } from "@/hooks/use-visibility";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Info } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ChevronLeft, Info, Loader2 } from "lucide-react";
 
 const HEALTH_POLL_INTERVAL_MS = 5000;
 
@@ -34,7 +42,7 @@ function useSystemStatus(isPageVisible: boolean) {
     status = "lost";
   }
 
-  return { status };
+  return { status, refetch: query.refetch };
 }
 
 interface SettingsViewProps {
@@ -42,8 +50,14 @@ interface SettingsViewProps {
 }
 
 export default function SettingsView({ onBack }: SettingsViewProps) {
+  const [showSetupWizard, setShowSetupWizard] = useState(false);
+  const [setupState, setSetupState] = useState<"idle" | "running" | "success" | "error">("idle");
+  const [setupError, setSetupError] = useState<string | null>(null);
   const isPageVisible = usePageVisibility();
-  const { status } = useSystemStatus(isPageVisible);
+  const { status, refetch } = useSystemStatus(isPageVisible);
+  const queryClient = useQueryClient();
+
+  const displayStatus = setupState === "running" ? "establishing" : status;
 
   const statusConfig = {
     uncommissioned: {
@@ -66,7 +80,47 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
       text: "text-status-online",
       message: "Systems Operational",
     },
-  }[status];
+  }[displayStatus];
+
+  const handleInitiateSetup = () => {
+    setSetupState("idle");
+    setSetupError(null);
+    setShowSetupWizard(true);
+  };
+
+  const handleRunSetup = async () => {
+    setSetupState("running");
+    setSetupError(null);
+    
+    try {
+      const result = await runSetup();
+      
+      if (result.ok) {
+        setSetupState("success");
+        queryClient.invalidateQueries({ queryKey: ["health"] });
+        await refetch();
+        setTimeout(() => {
+          setShowSetupWizard(false);
+        }, 1500);
+      } else {
+        setSetupState("error");
+        setSetupError(result.error || "Setup failed");
+      }
+    } catch (err) {
+      setSetupState("error");
+      setSetupError(err instanceof Error ? err.message : "Setup failed");
+    }
+  };
+
+  const handleCloseWizard = () => {
+    if (setupState !== "running") {
+      setShowSetupWizard(false);
+      setSetupState("idle");
+      setSetupError(null);
+    }
+  };
+
+  const showSetupButton = status === "lost";
 
   return (
     <div className="fixed inset-0 bg-background z-50 flex flex-col">
@@ -90,6 +144,16 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
 
       <main className="flex-1 overflow-auto p-6">
         <div className="max-w-lg mx-auto space-y-4">
+          {showSetupButton && (
+            <Button 
+              onClick={handleInitiateSetup}
+              className="w-full"
+              data-testid="button-initiate-setup"
+            >
+              Initiate COLAB Setup
+            </Button>
+          )}
+
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-base">
@@ -110,6 +174,73 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
           </Card>
         </div>
       </main>
+
+      <Dialog open={showSetupWizard} onOpenChange={handleCloseWizard}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>COLAB Setup</DialogTitle>
+            <DialogDescription>
+              Establish connection to local hardware controller.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-6">
+            {setupState === "idle" && (
+              <div className="text-center space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  This will attempt to connect to the COLAB controller and verify all hardware connections.
+                </p>
+                <Button 
+                  onClick={handleRunSetup} 
+                  className="w-full"
+                  data-testid="button-run-setup"
+                >
+                  Begin Setup
+                </Button>
+              </div>
+            )}
+
+            {setupState === "running" && (
+              <div className="text-center space-y-4">
+                <Loader2 className="h-12 w-12 mx-auto animate-spin text-status-away" />
+                <p className="text-sm text-muted-foreground">
+                  Establishing connection to controller...
+                </p>
+              </div>
+            )}
+
+            {setupState === "success" && (
+              <div className="text-center space-y-4">
+                <div className="h-12 w-12 mx-auto rounded-full bg-status-online/20 flex items-center justify-center">
+                  <span className="text-2xl text-status-online">✓</span>
+                </div>
+                <p className="text-sm text-status-online font-medium">
+                  Connection established successfully
+                </p>
+              </div>
+            )}
+
+            {setupState === "error" && (
+              <div className="text-center space-y-4">
+                <div className="h-12 w-12 mx-auto rounded-full bg-status-busy/20 flex items-center justify-center">
+                  <span className="text-2xl text-status-busy">✕</span>
+                </div>
+                <p className="text-sm text-status-busy font-medium">
+                  {setupError || "Setup failed"}
+                </p>
+                <Button 
+                  onClick={handleRunSetup} 
+                  variant="outline"
+                  className="w-full"
+                  data-testid="button-retry-setup"
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

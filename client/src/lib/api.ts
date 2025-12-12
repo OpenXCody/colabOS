@@ -56,3 +56,19 @@ export async function callService(
   }
   return res.json();
 }
+
+export interface SetupResponse {
+  ok: boolean;
+  message?: string;
+  error?: string;
+}
+
+export async function runSetup(): Promise<SetupResponse> {
+  const res = await fetch(`${API_BASE}/setup`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+  return res.json();
+}

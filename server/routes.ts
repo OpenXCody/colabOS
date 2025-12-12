@@ -35,6 +35,51 @@ export async function registerRoutes(
     });
   });
 
+  app.post("/api/setup", async (_req, res) => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    
+    try {
+      const response = await fetch(`${HA_BASE_URL}/api/`, {
+        headers: {
+          "Authorization": `Bearer ${HA_TOKEN}`,
+        },
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+      
+      if (response.ok) {
+        res.json({ 
+          ok: true, 
+          message: "Connection established successfully",
+        });
+      } else {
+        res.status(response.status).json({
+          ok: false,
+          error: "Controller not responding correctly",
+          details: { status: response.status },
+        });
+      }
+    } catch (err) {
+      clearTimeout(timeoutId);
+      
+      if (err instanceof Error && err.name === "AbortError") {
+        res.status(504).json({
+          ok: false,
+          error: "Setup timeout - controller not reachable",
+        });
+        return;
+      }
+      
+      const message = err instanceof Error ? err.message : "Unknown error";
+      res.status(502).json({
+        ok: false,
+        error: "Failed to establish connection",
+        details: { message },
+      });
+    }
+  });
+
   app.get("/api/ha/states/:entityId", async (req, res) => {
     const { entityId } = req.params;
     const controller = new AbortController();
