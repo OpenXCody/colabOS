@@ -1,0 +1,77 @@
+Fix the portrait mobile home screen layout so it is clean, evenly spaced, and never requires vertical scrolling on modern phones (iPhone SE, iPhone 17 Pro, iPhone 17 Pro Max, Samsung S25 Ultra).
+
+Current bug: attempts have either (a) pushed content too low leaving deadspace at bottom, or (b) squished content into upper center. Both are wrong.
+
+Target layout (portrait)
+
+Home screen has 3 regions in a single viewport:
+
+Hero region (COLAB render) at top
+
+Title region (“COLAB” + “Control Panel”)
+
+Menu region (5 rows: Climate, Connection, Controls, Inventory, Settings)
+
+Hard constraints (must satisfy)
+
+No scrolling in portrait on all the devices listed above. document.body.scrollHeight <= window.innerHeight must be true.
+
+No “dead” empty space at bottom created by pushing everything down.
+
+No “squished” clustering near the top center.
+
+Respect safe areas (notches): use env(safe-area-inset-top/bottom).
+
+Keep the 5 rows visible at once with comfortable touch targets.
+
+Implementation requirements (do this, not ad-hoc padding)
+
+Make the portrait home screen a full-height vertical flex layout using dynamic viewport units:
+
+container height: min-height: 100dvh
+
+apply safe-area padding: padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(16px + env(safe-area-inset-bottom));
+
+Use flex distribution instead of fixed margins:
+
+display:flex; flex-direction:column;
+
+hero gets flex: 0 0 auto
+
+menu gets flex: 1 1 auto and should vertically distribute rows without overflow
+
+Use clamp() for spacing and font sizes so it scales across small and large phones:
+
+Define CSS variables like:
+
+--gap: clamp(10px, 2vh, 18px)
+
+--rowH: clamp(56px, 7.5vh, 76px) (row height)
+
+--heroH: clamp(160px, 28vh, 260px) (hero height cap)
+
+Hero sizing rule: hero must never crowd the menu on iPhone SE:
+
+hero container height = var(--heroH)
+
+image uses object-fit: cover or contain (choose what looks best) and width:100%; height:100%;
+
+Menu sizing rule: 5 rows must fit with no scroll:
+
+each row height = var(--rowH)
+
+menu container uses display:flex; flex-direction:column; gap: var(--gap); justify-content:space-between;
+
+If screen height is very short (iPhone SE), tighten only spacing (not font):
+
+add a media query @media (max-height: 700px) reduce --heroH and --gap slightly.
+
+Deliverable
+
+Implement this by editing only the portrait home screen component and its CSS (or a dedicated HomePortrait.css / module).
+
+Keep landscape mode unchanged.
+
+After changes, verify using responsive testing in code: add a short dev note in docs/ui-responsive.md listing exact device viewports tested and confirming “no scroll”.
+
+Stop when the portrait home screen is stable: no scrolling, no deadspace, even spacing, across iPhone SE through large Android phones.

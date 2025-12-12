@@ -117,26 +117,21 @@ function HomeStatusIndicator({ status }: HomeStatusIndicatorProps) {
 interface MenuRowProps {
   icon: React.ElementType;
   title: string;
-  subtitle?: string;
   onClick: () => void;
   testId: string;
 }
 
-function MenuRow({ icon: Icon, title, subtitle, onClick, testId }: MenuRowProps) {
+function MenuRow({ icon: Icon, title, onClick, testId }: MenuRowProps) {
   return (
     <div 
-      className="flex items-center justify-between py-4 px-4 hover-elevate active-elevate-2 cursor-pointer border-b border-border last:border-b-0"
+      className="flex items-center justify-between px-4 hover-elevate active-elevate-2 cursor-pointer border-b border-border last:border-b-0"
+      style={{ height: 'var(--row-height)' }}
       onClick={onClick}
       data-testid={testId}
     >
       <div className="flex items-center gap-4">
-        <Icon className="h-5 w-5 text-muted-foreground" />
-        <div className="min-h-[2.75rem] flex flex-col justify-center">
-          <span className="text-base font-medium">{title}</span>
-          <p className={`text-sm text-muted-foreground ${subtitle ? 'visible' : 'invisible'}`}>
-            {subtitle || '\u00A0'}
-          </p>
-        </div>
+        <Icon className="h-6 w-6 text-muted-foreground" />
+        <span className="text-base font-medium">{title}</span>
       </div>
       <ChevronRight className="h-5 w-5 text-muted-foreground" />
     </div>
@@ -281,8 +276,21 @@ export default function Home() {
   const showSetupCTA = !isSimulation && status === "lost";
 
   const portraitLayout = (
-    <div className="min-h-screen bg-background flex flex-col">
-      <div className="relative h-64 overflow-hidden bg-black flex-shrink-0">
+    <div 
+      className="portrait-home bg-background flex flex-col"
+      style={{
+        ['--hero-height' as string]: 'clamp(140px, 28vh, 240px)',
+        ['--row-height' as string]: 'clamp(52px, 8vh, 72px)',
+        ['--menu-gap' as string]: 'clamp(0px, 1vh, 8px)',
+        minHeight: '100dvh',
+        paddingTop: 'env(safe-area-inset-top)',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+      }}
+    >
+      <div 
+        className="relative overflow-hidden bg-black flex-shrink-0"
+        style={{ height: 'var(--hero-height)' }}
+      >
         <HomeStatusIndicator status={status} />
         <img 
           src={colabHero} 
@@ -292,19 +300,19 @@ export default function Home() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
         <div 
-          className="absolute bottom-4 left-4 cursor-default"
+          className="absolute bottom-3 left-4 cursor-default"
           {...longPressHandlers}
           data-testid="hero-trigger"
         >
-          <h1 className="text-2xl font-bold tracking-wider text-white drop-shadow-lg">COLAB</h1>
-          <p className="text-sm text-white/70">Control Panel</p>
+          <h1 className="text-xl font-bold tracking-wider text-white drop-shadow-lg">COLAB</h1>
+          <p className="text-xs text-white/70">Control Panel</p>
         </div>
       </div>
 
-      <div className="flex-1 px-4 py-2">
-        <div className="max-w-lg mx-auto">
+      <div className="flex-1 flex flex-col px-4">
+        <div className="flex-1 flex flex-col max-w-lg mx-auto w-full" style={{ gap: 'var(--menu-gap)' }}>
           {showSetupCTA && (
-            <div className="py-4">
+            <div className="py-2">
               <Button 
                 onClick={handleInitiateSetup}
                 className="w-full"
@@ -317,14 +325,12 @@ export default function Home() {
           <MenuRow 
             icon={Thermometer}
             title="Climate"
-            subtitle={climateSubtitle}
             onClick={() => setActiveView("climate")}
             testId="menu-climate"
           />
           <MenuRow 
             icon={Wifi}
             title="Connection"
-            subtitle={connectionSubtitle}
             onClick={() => setActiveView("connection")}
             testId="menu-connection"
           />
