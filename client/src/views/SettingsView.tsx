@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getHealth, runSetup, type HealthResponse } from "@/lib/api";
 import { usePageVisibility } from "@/hooks/use-visibility";
+import { useSimulation } from "@/hooks/use-simulation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
   const [setupError, setSetupError] = useState<string | null>(null);
   const isPageVisible = usePageVisibility();
   const { status, refetch } = useSystemStatus(isPageVisible);
+  const { isSimulation } = useSimulation();
   const queryClient = useQueryClient();
 
   const displayStatus = setupState === "running" ? "establishing" : status;
@@ -132,13 +134,24 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
             </Button>
             <h1 className="text-xl font-semibold tracking-wider">Settings</h1>
           </div>
-          <Badge 
-            variant="outline" 
-            className={`${statusConfig.bg} ${statusConfig.text} border-0`}
-            data-testid="status-badge"
-          >
-            {statusConfig.message}
-          </Badge>
+          <div className="flex items-center gap-2">
+            {isSimulation && (
+              <Badge 
+                variant="outline" 
+                className="bg-status-away/20 text-status-away border-0"
+                data-testid="simulation-badge"
+              >
+                Simulation Mode
+              </Badge>
+            )}
+            <Badge 
+              variant="outline" 
+              className={`${statusConfig.bg} ${statusConfig.text} border-0`}
+              data-testid="status-badge"
+            >
+              {statusConfig.message}
+            </Badge>
+          </div>
         </div>
       </header>
 

@@ -1,10 +1,20 @@
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getEntityState, getHealth, type EntityState, type HealthResponse } from "@/lib/api";
 import { ENTITIES } from "@/config/entities";
 import { usePageVisibility } from "@/hooks/use-visibility";
+import { useSimulation } from "@/hooks/use-simulation";
 import { Thermometer, Wifi, Lightbulb, Package, Settings, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import colabHero from "@/assets/colab-hero.png";
 import ClimateView from "@/views/ClimateView";
 import ConnectionView from "@/views/ConnectionView";
@@ -14,6 +24,7 @@ import SettingsView from "@/views/SettingsView";
 
 const POLL_INTERVAL_MS = 4000;
 const HEALTH_POLL_INTERVAL_MS = 5000;
+const LONG_PRESS_DURATION_MS = 5000;
 
 type OverlayView = "climate" | "connection" | "controls" | "inventory" | "settings" | null;
 type SystemStatus = "operational" | "establishing" | "lost" | "uncommissioned";
@@ -125,10 +136,46 @@ function MenuRow({ icon: Icon, title, subtitle, onClick, testId }: MenuRowProps)
   );
 }
 
+function useLongPress(callback: () => void, duration: number = LONG_PRESS_DURATION_MS) {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isPressed = useRef(false);
+
+  const start = useCallback(() => {
+    isPressed.current = true;
+    timerRef.current = setTimeout(() => {
+      if (isPressed.current) {
+        callback();
+      }
+    }, duration);
+  }, [callback, duration]);
+
+  const cancel = useCallback(() => {
+    isPressed.current = false;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  return {
+    onMouseDown: start,
+    onMouseUp: cancel,
+    onMouseLeave: cancel,
+    onTouchStart: start,
+    onTouchEnd: cancel,
+    onTouchCancel: cancel,
+  };
+}
+
 export default function Home() {
   const [activeView, setActiveView] = useState<OverlayView>(null);
+  const [showPasscodeDialog, setShowPasscodeDialog] = useState(false);
+  const [passcode, setPasscode] = useState("");
+  const [passcodeError, setPasscodeError] = useState(false);
+  
   const isPageVisible = usePageVisibility();
   const { status } = useSystemStatus(isPageVisible);
+  const { isSimulation, toggleSimulation } = useSimulation();
   
   const climate = useEntityState(ENTITIES.climate.main, isPageVisible);
   const connection = useEntityState(ENTITIES.connection.connected, isPageVisible);
@@ -145,6 +192,29 @@ export default function Home() {
 
   const closeOverlay = () => setActiveView(null);
 
+  const handleLongPress = useCallback(() => {
+    if (isSimulation) {
+      toggleSimulation("");
+    } else {
+      setPasscode("");
+      setPasscodeError(false);
+      setShowPasscodeDialog(true);
+    }
+  }, [isSimulation, toggleSimulation]);
+
+  const handlePasscodeSubmit = () => {
+    const success = toggleSimulation(passcode);
+    if (success) {
+      setShowPasscodeDialog(false);
+      setPasscode("");
+      setPasscodeError(false);
+    } else {
+      setPasscodeError(true);
+    }
+  };
+
+  const longPressHandlers = useLongPress(handleLongPress);
+
   return (
     <>
       <div className="min-h-screen bg-background flex flex-col">
@@ -153,10 +223,17 @@ export default function Home() {
           <img 
             src={colabHero} 
             alt="COLAB Container" 
-            className="w-full h-full object-cover object-center opacity-90"
+            className="w-full h-full object-cover object-center opacity-90 select-none pointer-events-none"
+            draggable={false}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
-          <div className="absolute bottom-4 left-4">
+          <div 
+            className="absolute bottom-4 left-4 select-none cursor-default"
+            style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
+            onContextMenu={(e) => e.preventDefault()}
+            {...longPressHandlers}
+            data-testid="hero-trigger"
+          >
             <h1 className="text-2xl font-bold tracking-wider text-white drop-shadow-lg">COLAB</h1>
             <p className="text-sm text-white/70">Control Panel</p>
           </div>
@@ -205,6 +282,45 @@ export default function Home() {
       {activeView === "controls" && <ControlsView onBack={closeOverlay} />}
       {activeView === "inventory" && <InventoryView onBack={closeOverlay} />}
       {activeView === "settings" && <SettingsView onBack={closeOverlay} />}
+
+      <Dialog open={showPasscodeDialog} onOpenChange={setShowPasscodeDialog}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Enter Passcode</DialogTitle>
+            <DialogDescription>
+              Enter the passcode to enable simulation mode.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <Input
+              type="password"
+              placeholder="Passcode"
+              value={passcode}
+              onChange={(e) => {
+                setPasscode(e.target.value);
+                setPasscodeError(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handlePasscodeSubmit();
+                }
+              }}
+              className={passcodeError ? "border-status-busy" : ""}
+              data-testid="input-passcode"
+            />
+            {passcodeError && (
+              <p className="text-sm text-status-busy">Invalid passcode</p>
+            )}
+            <Button 
+              onClick={handlePasscodeSubmit} 
+              className="w-full"
+              data-testid="button-submit-passcode"
+            >
+              Submit
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
