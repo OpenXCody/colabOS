@@ -32,9 +32,21 @@ Preferred communication style: Simple, everyday language.
 3. **Security-first proxy**: Browser never receives HA token; all API calls routed through backend
 4. **Lock/unlock pattern**: Controls require explicit unlock action to prevent accidental changes
 5. **Page visibility awareness**: Polling pauses when tab/app is not visible to save resources
+6. **Simulation mode**: Demo mode (passcode: "demo") shows realistic equipment data for sales/demos
 
 ### Entity Configuration
 Home Assistant entity IDs are centralized in `client/src/config/entities.ts` for easy customization per deployment.
+
+### Simulation Mode
+- Activated via long-press (5 seconds) on the COLAB hero text, then entering passcode "demo"
+- When enabled, displays realistic dummy data for all systems (HVAC, Starlink, inventory)
+- Inventory includes standard COLAB equipment catalog:
+  - Langmuir MR-1 CNC, Prusa XL Core 3D printers (x2)
+  - Workstations #1-4, Soldering Stations #1-2
+  - Hand Tools (200 items), Power Tools (11 items)
+  - Consumables Kits: Electronics, Drones, Soldering, 3D Printer
+- Each inventory item has detailed descriptions and lists of included attachments
+- Simulation data defined in `client/src/config/simulation-data.ts`
 
 ## External Dependencies
 
