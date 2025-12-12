@@ -129,11 +129,11 @@ function MenuRow({ icon: Icon, title, subtitle, onClick, testId }: MenuRowProps)
     >
       <div className="flex items-center gap-4">
         <Icon className="h-5 w-5 text-muted-foreground" />
-        <div>
+        <div className="min-h-[2.75rem] flex flex-col justify-center">
           <span className="text-base font-medium">{title}</span>
-          {subtitle && (
-            <p className="text-sm text-muted-foreground">{subtitle}</p>
-          )}
+          <p className={`text-sm text-muted-foreground ${subtitle ? 'visible' : 'invisible'}`}>
+            {subtitle || '\u00A0'}
+          </p>
         </div>
       </div>
       <ChevronRight className="h-5 w-5 text-muted-foreground" />
@@ -201,11 +201,17 @@ export default function Home() {
     ? true 
     : connection.data?.state === "on";
 
+  const isSystemDown = status !== "operational" && status !== "establishing";
+  
   const climateSubtitle = currentTemp !== undefined 
     ? `${climateMode ? climateMode.charAt(0).toUpperCase() + climateMode.slice(1) : "Active"} · ${currentTemp}°F`
-    : undefined;
+    : isSystemDown ? "Not Configured" : undefined;
 
-  const connectionSubtitle = isConnected ? "Connected" : connection.isError ? undefined : "Disconnected";
+  const connectionSubtitle = isConnected 
+    ? "Connected" 
+    : isSystemDown 
+      ? "Not Configured" 
+      : "Disconnected";
 
   const closeOverlay = () => setActiveView(null);
 
