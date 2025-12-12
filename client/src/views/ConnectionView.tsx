@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
 import { getEntityState, getHealth, type EntityState, type HealthResponse } from "@/lib/api";
 import { ENTITIES } from "@/config/entities";
 import { usePageVisibility } from "@/hooks/use-visibility";
@@ -28,7 +27,11 @@ function useHealthStatus(isPageVisible: boolean) {
   });
 }
 
-export default function Connection() {
+interface ConnectionViewProps {
+  onBack: () => void;
+}
+
+export default function ConnectionView({ onBack }: ConnectionViewProps) {
   const isPageVisible = usePageVisibility();
   
   const ping = useEntityState(ENTITIES.starlink.ping, isPageVisible);
@@ -44,19 +47,17 @@ export default function Connection() {
   const haOk = health.data?.homeAssistant;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border px-4 py-3">
+    <div className="fixed inset-0 bg-background z-50 flex flex-col">
+      <header className="border-b border-border px-4 py-3 flex-shrink-0">
         <div className="flex items-center gap-2">
-          <Link href="/">
-            <Button variant="ghost" size="icon" data-testid="button-back">
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-          </Link>
+          <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back">
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
           <h1 className="text-xl font-semibold tracking-wider">Connection</h1>
         </div>
       </header>
 
-      <main className="p-6">
+      <main className="flex-1 overflow-auto p-6">
         <div className="max-w-lg mx-auto space-y-4">
           {isLoading ? (
             <div className="space-y-4">
