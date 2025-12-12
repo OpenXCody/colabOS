@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { getEntityState, getHealth, type EntityState, type HealthResponse } from "@/lib/api";
 import { ENTITIES } from "@/config/entities";
 import { usePageVisibility } from "@/hooks/use-visibility";
-import { Thermometer, Wifi, Lightbulb, Package, Settings, ChevronRight, CircleCheck, CircleAlert, CircleX } from "lucide-react";
+import { Thermometer, Wifi, Lightbulb, Package, Settings, ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import colabHero from "@/assets/colab-hero.png";
 import ClimateView from "@/views/ClimateView";
 import ConnectionView from "@/views/ConnectionView";
@@ -15,9 +16,9 @@ const POLL_INTERVAL_MS = 4000;
 const HEALTH_POLL_INTERVAL_MS = 5000;
 
 type OverlayView = "climate" | "connection" | "controls" | "inventory" | "settings" | null;
-type ConnectionStatus = "online" | "degraded" | "offline";
+type SystemStatus = "operational" | "establishing" | "lost" | "uncommissioned";
 
-function useHealthStatus(isPageVisible: boolean) {
+function useSystemStatus(isPageVisible: boolean) {
   const query = useQuery<HealthResponse>({
     queryKey: ["health"],
     queryFn: getHealth,
@@ -25,13 +26,20 @@ function useHealthStatus(isPageVisible: boolean) {
     retry: false,
   });
 
-  let status: ConnectionStatus = "offline";
-  if (query.data) {
+  let status: SystemStatus = "uncommissioned";
+  
+  if (query.isLoading) {
+    status = "establishing";
+  } else if (query.data) {
     if (query.data.backend && query.data.homeAssistant) {
-      status = "online";
+      status = "operational";
     } else if (query.data.backend) {
-      status = "degraded";
+      status = "lost";
+    } else {
+      status = "lost";
     }
+  } else {
+    status = "lost";
   }
 
   return { status, isLoading: query.isLoading };
@@ -46,44 +54,44 @@ function useEntityState(entityId: string, isPageVisible: boolean) {
   });
 }
 
-interface StatusBannerProps {
-  status: ConnectionStatus;
-  isLoading: boolean;
+interface HomeStatusIndicatorProps {
+  status: SystemStatus;
 }
 
-function StatusBanner({ status, isLoading }: StatusBannerProps) {
-  if (isLoading) return null;
+function HomeStatusIndicator({ status }: HomeStatusIndicatorProps) {
+  if (status === "operational") return null;
 
   const config = {
-    online: {
-      bg: "bg-status-online/10",
-      text: "text-status-online",
-      icon: CircleCheck,
-      message: "All systems operational",
+    uncommissioned: {
+      bg: "bg-muted",
+      text: "text-muted-foreground",
+      message: "Uncommissioned",
     },
-    degraded: {
-      bg: "bg-status-away/10",
+    establishing: {
+      bg: "bg-status-away/20",
       text: "text-status-away",
-      icon: CircleAlert,
-      message: "Home Assistant unreachable",
+      message: "Establishing Connection...",
     },
-    offline: {
-      bg: "bg-status-busy/10",
+    lost: {
+      bg: "bg-status-busy/20",
       text: "text-status-busy",
-      icon: CircleX,
-      message: "Backend unreachable",
+      message: "Connection Lost",
+    },
+    operational: {
+      bg: "bg-status-online/20",
+      text: "text-status-online",
+      message: "Systems Operational",
     },
   }[status];
 
-  const Icon = config.icon;
-
   return (
     <div 
-      className={`${config.bg} ${config.text} px-4 py-2 flex items-center justify-center gap-2 text-sm`}
-      data-testid="status-banner"
+      className="absolute top-4 right-4 z-10"
+      data-testid="status-indicator"
     >
-      <Icon className="h-4 w-4" />
-      <span>{config.message}</span>
+      <Badge variant="outline" className={`${config.bg} ${config.text} border-0`}>
+        {config.message}
+      </Badge>
     </div>
   );
 }
@@ -120,7 +128,7 @@ function MenuRow({ icon: Icon, title, subtitle, onClick, testId }: MenuRowProps)
 export default function Home() {
   const [activeView, setActiveView] = useState<OverlayView>(null);
   const isPageVisible = usePageVisibility();
-  const { status, isLoading: healthLoading } = useHealthStatus(isPageVisible);
+  const { status } = useSystemStatus(isPageVisible);
   
   const hvac = useEntityState(ENTITIES.hvac.main, isPageVisible);
   const starlink = useEntityState(ENTITIES.starlink.connected, isPageVisible);
@@ -140,9 +148,8 @@ export default function Home() {
   return (
     <>
       <div className="min-h-screen bg-background flex flex-col">
-        <StatusBanner status={status} isLoading={healthLoading} />
-        
         <div className="relative h-64 overflow-hidden bg-black flex-shrink-0">
+          <HomeStatusIndicator status={status} />
           <img 
             src={colabHero} 
             alt="COLAB Container" 
