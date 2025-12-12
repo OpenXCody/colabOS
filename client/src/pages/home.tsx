@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getEntityState, getHealth, runSetup, type EntityState, type HealthResponse } from "@/lib/api";
+import { SIMULATION_CLIMATE, SIMULATION_CONNECTION } from "@/config/simulation-data";
 import { ENTITIES } from "@/config/entities";
 import { usePageVisibility } from "@/hooks/use-visibility";
 import { useSimulation } from "@/hooks/use-simulation";
@@ -177,16 +178,24 @@ export default function Home() {
   const [setupError, setSetupError] = useState<string | null>(null);
   
   const isPageVisible = usePageVisibility();
-  const { status } = useSystemStatus(isPageVisible);
+  const { status: realStatus } = useSystemStatus(isPageVisible);
   const { isSimulation, toggleSimulation } = useSimulation();
   const queryClient = useQueryClient();
   
   const climate = useEntityState(ENTITIES.climate.main, isPageVisible);
   const connection = useEntityState(ENTITIES.connection.connected, isPageVisible);
 
-  const currentTemp = climate.data?.attributes?.current_temperature as number | undefined;
-  const climateMode = climate.data?.state;
-  const isConnected = connection.data?.state === "on";
+  const status: SystemStatus = isSimulation ? "operational" : realStatus;
+
+  const currentTemp = isSimulation 
+    ? (SIMULATION_CLIMATE.attributes?.current_temperature as number)
+    : (climate.data?.attributes?.current_temperature as number | undefined);
+  const climateMode = isSimulation 
+    ? SIMULATION_CLIMATE.state 
+    : climate.data?.state;
+  const isConnected = isSimulation 
+    ? true 
+    : connection.data?.state === "on";
 
   const climateSubtitle = currentTemp !== undefined 
     ? `${climateMode ? climateMode.charAt(0).toUpperCase() + climateMode.slice(1) : "Active"} · ${currentTemp}°F`
@@ -256,7 +265,7 @@ export default function Home() {
     }
   };
 
-  const showSetupCTA = status === "lost";
+  const showSetupCTA = !isSimulation && status === "lost";
 
   return (
     <>
@@ -289,7 +298,7 @@ export default function Home() {
                   className="w-full"
                   data-testid="button-home-setup"
                 >
-                  Initiate COLAB Setup
+                  Initialize COLAB Setup
                 </Button>
               </div>
             )}

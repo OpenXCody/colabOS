@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getEntityState, callService, type EntityState } from "@/lib/api";
 import { ENTITIES } from "@/config/entities";
+import { SIMULATION_CLIMATE } from "@/config/simulation-data";
 import { usePageVisibility } from "@/hooks/use-visibility";
+import { useSimulation } from "@/hooks/use-simulation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -10,7 +12,7 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Lock, Unlock } from "lucide-react";
+import { ChevronLeft, Lock, Unlock, Droplets } from "lucide-react";
 
 const POLL_INTERVAL_MS = 4000;
 
@@ -29,16 +31,25 @@ interface ClimateViewProps {
 
 export default function ClimateView({ onBack }: ClimateViewProps) {
   const [unlocked, setUnlocked] = useState(false);
+  const [simTargetTemp, setSimTargetTemp] = useState(70);
+  const [simMode, setSimMode] = useState("cooling");
+  
   const isPageVisible = usePageVisibility();
+  const { isSimulation } = useSimulation();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError } = useEntityState(ENTITIES.climate.main, isPageVisible);
+  const { data: realData, isLoading, isError } = useEntityState(ENTITIES.climate.main, isPageVisible);
+
+  const data = isSimulation ? SIMULATION_CLIMATE : realData;
+  const showLoading = !isSimulation && isLoading;
+  const showError = !isSimulation && isError;
 
   const currentTemp = data?.attributes?.current_temperature as number | undefined;
-  const targetTemp = data?.attributes?.temperature as number | undefined;
-  const hvacMode = data?.attributes?.hvac_mode as string | undefined;
+  const targetTemp = isSimulation ? simTargetTemp : (data?.attributes?.temperature as number | undefined);
+  const hvacMode = isSimulation ? simMode : (data?.attributes?.hvac_mode as string | undefined);
   const hvacModes = data?.attributes?.hvac_modes as string[] | undefined;
-  const minTemp = (data?.attributes?.min_temp as number) ?? 16;
-  const maxTemp = (data?.attributes?.max_temp as number) ?? 30;
+  const humidity = data?.attributes?.current_humidity as number | undefined;
+  const minTemp = (data?.attributes?.min_temp as number) ?? 60;
+  const maxTemp = (data?.attributes?.max_temp as number) ?? 85;
   const state = data?.state;
 
   const setModeMutation = useMutation({
@@ -64,12 +75,20 @@ export default function ClimateView({ onBack }: ClimateViewProps) {
   });
 
   const handleModeChange = (mode: string) => {
-    setModeMutation.mutate(mode);
+    if (isSimulation) {
+      setSimMode(mode);
+    } else {
+      setModeMutation.mutate(mode);
+    }
   };
 
   const handleTempChange = (values: number[]) => {
     if (values[0] !== undefined) {
-      setTempMutation.mutate(values[0]);
+      if (isSimulation) {
+        setSimTargetTemp(values[0]);
+      } else {
+        setTempMutation.mutate(values[0]);
+      }
     }
   };
 
@@ -102,13 +121,13 @@ export default function ClimateView({ onBack }: ClimateViewProps) {
 
       <main className="flex-1 overflow-auto p-6">
         <div className="max-w-lg mx-auto space-y-6">
-          {isLoading ? (
+          {showLoading ? (
             <div className="space-y-4">
               <Skeleton className="h-24 w-full" />
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
             </div>
-          ) : isError ? (
+          ) : showError ? (
             <Card>
               <CardContent className="py-8 text-center text-muted-foreground">
                 Climate system not available
@@ -124,6 +143,12 @@ export default function ClimateView({ onBack }: ClimateViewProps) {
                   <p className="text-muted-foreground mt-2">
                     Target: {targetTemp}°
                   </p>
+                )}
+                {humidity !== undefined && (
+                  <div className="flex items-center justify-center gap-1 mt-2 text-muted-foreground">
+                    <Droplets className="h-4 w-4" />
+                    <span className="text-sm">{humidity}% humidity</span>
+                  </div>
                 )}
               </div>
 
@@ -158,7 +183,7 @@ export default function ClimateView({ onBack }: ClimateViewProps) {
                       value={[targetTemp ?? minTemp]}
                       min={minTemp}
                       max={maxTemp}
-                      step={0.5}
+                      step={1}
                       onValueCommit={handleTempChange}
                       disabled={isDisabled}
                       data-testid="slider-hvac-temp"

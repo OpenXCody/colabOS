@@ -59,7 +59,7 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
   const { isSimulation } = useSimulation();
   const queryClient = useQueryClient();
 
-  const displayStatus = setupState === "running" ? "establishing" : status;
+  const displayStatus = isSimulation ? "operational" : (setupState === "running" ? "establishing" : status);
 
   const statusConfig = {
     uncommissioned: {
@@ -122,7 +122,7 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
     }
   };
 
-  const showSetupButton = status === "lost";
+  const showSetupButton = !isSimulation && status === "lost";
 
   return (
     <div className="fixed inset-0 bg-background z-50 flex flex-col">
@@ -163,7 +163,7 @@ export default function SettingsView({ onBack }: SettingsViewProps) {
               className="w-full"
               data-testid="button-initiate-setup"
             >
-              Initiate COLAB Setup
+              Initialize COLAB Setup
             </Button>
           )}
 
