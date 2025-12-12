@@ -271,9 +271,7 @@ export default function Home() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
           <div 
-            className="absolute bottom-4 left-4 select-none cursor-default"
-            style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
-            onContextMenu={(e) => e.preventDefault()}
+            className="absolute bottom-4 left-4 cursor-default"
             {...longPressHandlers}
             data-testid="hero-trigger"
           >
