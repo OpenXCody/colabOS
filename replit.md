@@ -18,6 +18,7 @@ Preferred communication style: Simple, everyday language.
 - **Styling**: Tailwind CSS with custom design tokens following COLAB brand guidelines
 - **Typography**: Oxanium font family exclusively
 - **Design Focus**: Touch-friendly controls optimized for embedded touchscreen displays
+- **Responsive Layouts**: Automatic landscape/portrait detection with distinct layouts for each orientation
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express
@@ -32,6 +33,15 @@ Preferred communication style: Simple, everyday language.
 3. **Security-first proxy**: Browser never receives HA token; all API calls routed through backend
 4. **Page visibility awareness**: Polling pauses when tab/app is not visible to save resources
 5. **Simulation mode**: Demo mode (passcode: "demo") shows realistic equipment data for sales/demos
+
+### Responsive Layout System
+- **Portrait Mode** (mobile/narrow): Single-column layout with hero image at top, menu rows below
+- **Landscape Mode** (tablet/wide): Tesla-style two-column layout
+  - Left panel: Full-height hero image with interactive hotspot icons (Climate, Connection, Controls, Inventory)
+  - Right panel (400px): "Systems" header + stacked summary cards with live status
+- Orientation detected via `useOrientation` hook (`client/src/hooks/use-orientation.tsx`)
+- Landscape shell component: `client/src/components/LandscapeShell.tsx`
+- Touch targets >= 48px with generous spacing for shop-floor touchscreen use
 
 ### Entity Configuration
 Home Assistant entity IDs are centralized in `client/src/config/entities.ts` for easy customization per deployment.
