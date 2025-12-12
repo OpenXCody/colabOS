@@ -1,7 +1,14 @@
 import express, { type Request, Response, NextFunction } from "express";
+import cors from "cors";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+
+const HA_BASE_URL = process.env.HA_BASE_URL || "http://localhost:8123";
+const HA_TOKEN = process.env.HA_TOKEN || "";
+const PORT = parseInt(process.env.PORT || "5000", 10);
+
+export { HA_BASE_URL, HA_TOKEN };
 
 const app = express();
 const httpServer = createServer(app);
@@ -11,6 +18,11 @@ declare module "http" {
     rawBody: unknown;
   }
 }
+
+app.use(cors({
+  origin: true,
+  credentials: true,
+}));
 
 app.use(
   express.json({
@@ -84,15 +96,14 @@ app.use((req, res, next) => {
   // Other ports are firewalled. Default to 5000 if not specified.
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
-  const port = parseInt(process.env.PORT || "5000", 10);
   httpServer.listen(
     {
-      port,
+      port: PORT,
       host: "0.0.0.0",
       reusePort: true,
     },
     () => {
-      log(`serving on port ${port}`);
+      log(`serving on port ${PORT}`);
     },
   );
 })();
