@@ -1,12 +1,83 @@
 import type { Express } from "express";
 import type { Server } from "http";
+import { HA_BASE_URL, HA_TOKEN } from "./index";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true });
+  });
+
+  app.get("/api/ha/states/:entityId", async (req, res) => {
+    const { entityId } = req.params;
+    
+    try {
+      const response = await fetch(`${HA_BASE_URL}/api/states/${entityId}`, {
+        headers: {
+          "Authorization": `Bearer ${HA_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        res.status(response.status).json({
+          ok: false,
+          error: `Home Assistant error: ${response.statusText}`,
+          details: { entity_id: entityId, status: response.status, body: text },
+        });
+        return;
+      }
+
+      const data = await response.json();
+      res.json(data);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unknown error";
+      res.status(502).json({
+        ok: false,
+        error: "Failed to connect to Home Assistant",
+        details: { message },
+      });
+    }
+  });
+
+  app.post("/api/ha/services/:domain/:service", async (req, res) => {
+    const { domain, service } = req.params;
+    const body = req.body;
+
+    try {
+      const response = await fetch(`${HA_BASE_URL}/api/services/${domain}/${service}`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${HA_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        res.status(response.status).json({
+          ok: false,
+          error: `Home Assistant error: ${response.statusText}`,
+          details: { domain, service, status: response.status, body: text },
+        });
+        return;
+      }
+
+      const data = await response.json();
+      res.json(data);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unknown error";
+      res.status(502).json({
+        ok: false,
+        error: "Failed to connect to Home Assistant",
+        details: { message },
+      });
+    }
   });
 
   return httpServer;
