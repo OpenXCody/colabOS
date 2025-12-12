@@ -5,6 +5,7 @@ import { SIMULATION_CLIMATE, SIMULATION_CONNECTION } from "@/config/simulation-d
 import { ENTITIES } from "@/config/entities";
 import { usePageVisibility } from "@/hooks/use-visibility";
 import { useSimulation } from "@/hooks/use-simulation";
+import { useOrientation } from "@/hooks/use-orientation";
 import { Thermometer, Wifi, Lightbulb, Package, Settings, ChevronRight, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import ConnectionView from "@/views/ConnectionView";
 import ControlsView from "@/views/ControlsView";
 import InventoryView from "@/views/InventoryView";
 import SettingsView from "@/views/SettingsView";
+import LandscapeShell from "@/components/LandscapeShell";
 
 const POLL_INTERVAL_MS = 4000;
 const HEALTH_POLL_INTERVAL_MS = 5000;
@@ -185,6 +187,7 @@ export default function Home() {
   const { status: realStatus } = useSystemStatus(isPageVisible);
   const { isSimulation, toggleSimulation } = useSimulation();
   const queryClient = useQueryClient();
+  const orientation = useOrientation();
   
   const climate = useEntityState(ENTITIES.climate.main, isPageVisible);
   const connection = useEntityState(ENTITIES.connection.connected, isPageVisible);
@@ -277,76 +280,92 @@ export default function Home() {
 
   const showSetupCTA = !isSimulation && status === "lost";
 
-  return (
-    <>
-      <div className="min-h-screen bg-background flex flex-col">
-        <div className="relative h-64 overflow-hidden bg-black flex-shrink-0">
-          <HomeStatusIndicator status={status} />
-          <img 
-            src={colabHero} 
-            alt="COLAB Container" 
-            className="w-full h-full object-cover object-center opacity-90 select-none pointer-events-none"
-            draggable={false}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
-          <div 
-            className="absolute bottom-4 left-4 cursor-default"
-            {...longPressHandlers}
-            data-testid="hero-trigger"
-          >
-            <h1 className="text-2xl font-bold tracking-wider text-white drop-shadow-lg">COLAB</h1>
-            <p className="text-sm text-white/70">Control Panel</p>
-          </div>
-        </div>
-
-        <div className="flex-1 px-4 py-2">
-          <div className="max-w-lg mx-auto">
-            {showSetupCTA && (
-              <div className="py-4">
-                <Button 
-                  onClick={handleInitiateSetup}
-                  className="w-full"
-                  data-testid="button-home-setup"
-                >
-                  Initialize COLAB Setup
-                </Button>
-              </div>
-            )}
-            <MenuRow 
-              icon={Thermometer}
-              title="Climate"
-              subtitle={climateSubtitle}
-              onClick={() => setActiveView("climate")}
-              testId="menu-climate"
-            />
-            <MenuRow 
-              icon={Wifi}
-              title="Connection"
-              subtitle={connectionSubtitle}
-              onClick={() => setActiveView("connection")}
-              testId="menu-connection"
-            />
-            <MenuRow 
-              icon={Lightbulb}
-              title="Controls"
-              onClick={() => setActiveView("controls")}
-              testId="menu-controls"
-            />
-            <MenuRow 
-              icon={Package}
-              title="Inventory"
-              onClick={() => setActiveView("inventory")}
-              testId="menu-inventory"
-            />
-            <MenuRow 
-              icon={Settings}
-              title="Settings"
-              onClick={() => setActiveView("settings")}
-              testId="menu-settings"
-            />
-          </div>
+  const portraitLayout = (
+    <div className="min-h-screen bg-background flex flex-col">
+      <div className="relative h-64 overflow-hidden bg-black flex-shrink-0">
+        <HomeStatusIndicator status={status} />
+        <img 
+          src={colabHero} 
+          alt="COLAB Container" 
+          className="w-full h-full object-cover object-center opacity-90 select-none pointer-events-none"
+          draggable={false}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
+        <div 
+          className="absolute bottom-4 left-4 cursor-default"
+          {...longPressHandlers}
+          data-testid="hero-trigger"
+        >
+          <h1 className="text-2xl font-bold tracking-wider text-white drop-shadow-lg">COLAB</h1>
+          <p className="text-sm text-white/70">Control Panel</p>
         </div>
       </div>
+
+      <div className="flex-1 px-4 py-2">
+        <div className="max-w-lg mx-auto">
+          {showSetupCTA && (
+            <div className="py-4">
+              <Button 
+                onClick={handleInitiateSetup}
+                className="w-full"
+                data-testid="button-home-setup"
+              >
+                Initialize COLAB Setup
+              </Button>
+            </div>
+          )}
+          <MenuRow 
+            icon={Thermometer}
+            title="Climate"
+            subtitle={climateSubtitle}
+            onClick={() => setActiveView("climate")}
+            testId="menu-climate"
+          />
+          <MenuRow 
+            icon={Wifi}
+            title="Connection"
+            subtitle={connectionSubtitle}
+            onClick={() => setActiveView("connection")}
+            testId="menu-connection"
+          />
+          <MenuRow 
+            icon={Lightbulb}
+            title="Controls"
+            onClick={() => setActiveView("controls")}
+            testId="menu-controls"
+          />
+          <MenuRow 
+            icon={Package}
+            title="Inventory"
+            onClick={() => setActiveView("inventory")}
+            testId="menu-inventory"
+          />
+          <MenuRow 
+            icon={Settings}
+            title="Settings"
+            onClick={() => setActiveView("settings")}
+            testId="menu-settings"
+          />
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {orientation === "landscape" ? (
+        <LandscapeShell
+          status={status}
+          climateSubtitle={climateSubtitle}
+          connectionSubtitle={connectionSubtitle}
+          showSetupCTA={showSetupCTA}
+          onOpenView={setActiveView}
+          onInitiateSetup={handleInitiateSetup}
+          longPressHandlers={longPressHandlers}
+        />
+      ) : (
+        portraitLayout
+      )}
 
       {activeView === "climate" && <ClimateView onBack={closeOverlay} />}
       {activeView === "connection" && <ConnectionView onBack={closeOverlay} />}
